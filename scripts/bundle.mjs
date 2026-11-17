@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const model=fs.readFileSync('dist/model.js','utf8').replace(/export /g,'');
+const worker=model+'\nonmessage=({data})=>{try{postMessage({id:data.id,result:simulate(data.params)});}catch(error){postMessage({id:data.id,error:error.message});}};';
+const css=fs.readFileSync('dist/style.css','utf8').replace(/@import url\([^;]+;/,'');
+let app=fs.readFileSync('dist/app.js','utf8').replace("import {defaults} from './model.js';",model+'\nconst bundledWorkerUrl=URL.createObjectURL(new Blob(['+JSON.stringify(worker)+'],{type:"text/javascript"}));');
+app=app.replace("new Worker('worker.js',{type:'module'})",'new Worker(bundledWorkerUrl)');
+const html=fs.readFileSync('dist/advanced.html','utf8').replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>').replace('<script type="module" src="app.js"></script>','<script>'+app+'</script>');
+fs.writeFileSync('communication-lab-advanced.html',html.replaceAll('href="index.html"','href="communication-lab.html"'));
+const simpleModel=fs.readFileSync('dist/simple-model.js','utf8').replace(/export /g,'');
+const simpleJs=fs.readFileSync('dist/simple.js','utf8').replace("import {initial,impact,optimum} from './simple-model.js';",simpleModel);
+const simple=fs.readFileSync('dist/index.html','utf8').replace('<link rel="stylesheet" href="simple.css">',()=>'<style>'+fs.readFileSync('dist/simple.css','utf8')+'</style>').replace('<script type="module" src="simple.js"></script>',()=>'<script>'+simpleJs+'</script>').replaceAll('href="advanced.html"','href="communication-lab-advanced.html"');
+fs.writeFileSync('communication-lab.html',simple);
