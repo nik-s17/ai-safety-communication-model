@@ -35,20 +35,19 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main { max-width: 48rem; margin: auto; padding: 1.25rem clamp(.8rem, 3.2vw, 1.65rem); }
-    .embedded main { padding: .45rem .3rem .6rem; }
-    h1 { font: 600 clamp(1.45rem, 4.6vw, 2.05rem)/1.14 Georgia, serif; margin: 0 0 .4rem; }
+    main { max-width: 47rem; margin: auto; padding: .7rem clamp(.6rem, 2vw, 1rem); }
+    .embedded main { padding: .2rem .3rem .35rem; }
+    h1 { font: 600 clamp(1.3rem, 3.7vw, 1.65rem)/1.15 Georgia, serif; margin: 0 0 .15rem; }
     p, figure { margin: 0; }
-    .intro { color: var(--muted); max-width: 66ch; }
-    figure { margin: 1.1rem 0 .55rem; }
-    .result-row, .legend, .label-row, footer {
-      display: flex; align-items: baseline; justify-content: space-between; gap: .35rem .9rem; flex-wrap: wrap;
+    .intro { color: var(--muted); line-height: 1.32; }
+    figure { margin: .45rem 0 .18rem; }
+    .result-row, .legend, footer {
+      display: flex; align-items: baseline; gap: .12rem .8rem; flex-wrap: wrap;
     }
-    .result { display: inline-block; font-size: 1.55rem; font-weight: 650; color: var(--accent); }
-    .units, .details-line, .legend, .control p, .options p, .help, footer { font-size: .89rem; color: var(--muted); }
-    .result-row { padding-bottom: .18rem; }
-    #balance { font-size: .9rem; }
-    #chart { display: block; width: 100%; height: 185px; cursor: crosshair; touch-action: pan-y; }
+    .result { font-size: 1.25rem; font-weight: 650; line-height: 1.2; color: var(--accent); }
+    .units, .legend, .help, footer { font-size: .875rem; color: var(--muted); }
+    .result-row { column-gap: .4rem; }
+    #chart { display: block; width: 100%; height: clamp(8.25rem, 24vw, 9.5rem); cursor: crosshair; touch-action: pan-y; }
     #chart text { fill: var(--muted); font: 13px system-ui, sans-serif; }
     #chart .grid { stroke: var(--grid); }
     #chart .zero { stroke: var(--zero); stroke-width: 1.5; }
@@ -56,112 +55,120 @@
     #chart .band { fill: var(--band); }
     #chart .guide { stroke: var(--zero); stroke-dasharray: 3 4; }
     #chart .dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; }
-    .legend { justify-content: flex-start; font-size: .86rem; margin: .08rem 0 .35rem; }
-    .legend span { display: inline-flex; align-items: center; gap: .35rem; }
-    .key-line, .key-band { width: 1.4rem; display: inline-block; }
+    .legend { align-items: center; line-height: 1.35; }
+    .legend span { display: inline-flex; align-items: center; gap: .28rem; }
+    .key-line, .key-band { width: 1rem; display: inline-block; }
     .key-line { border-top: 3px solid var(--accent); }
-    .key-band { height: .65rem; background: var(--band); border: 1px solid var(--zero); }
-    .details-line { min-height: 1.4em; }
-    .control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1.6rem; }
-    .control { min-width: 0; }
-    .pressure { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding-top: .65rem; }
-    .label-row { align-items: center; flex-wrap: nowrap; gap: .35rem; }
-    label { font-size: .95rem; font-weight: 600; }
-    .value, .result, #balance { font-variant-numeric: tabular-nums; }
-    .value { white-space: nowrap; font-weight: 650; color: var(--accent); font-size: .94rem; }
-    input[type=range] { margin: .12rem 0 0; display: block; width: 100%; height: 1.4rem; accent-color: var(--accent); cursor: pointer; }
-    .control p { line-height: 1.32; }
+    .key-band { height: .55rem; background: var(--band); border: 1px solid var(--zero); }
+    .control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .05rem 1.25rem; }
+    .primary { border-top: 1px solid var(--rule); padding-top: .2rem; }
+    .control {
+      min-width: 0; display: grid; align-items: center; gap: 0 .4rem;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'label slider value';
+    }
+    label { grid-area: label; font-size: .9rem; font-weight: 600; line-height: 1.25; }
+    .value, .result { font-variant-numeric: tabular-nums; }
+    .value { grid-area: value; text-align: right; white-space: nowrap; font-weight: 650; color: var(--accent); font-size: .9rem; }
+    input[type=range] { grid-area: slider; margin: 0; display: block; width: 100%; min-width: 0; height: 1.65rem; accent-color: var(--accent); cursor: pointer; }
+    #tradeoff { margin: .12rem 0 .3rem; font-size: .9rem; line-height: 1.35; }
+    #tradeoff strong { color: var(--accent); }
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-    details { border-top: 1px solid var(--rule); margin-top: .8rem; padding-top: .55rem; }
-    summary { font-size: .93rem; font-weight: 600; cursor: pointer; }
-    .options { padding: .65rem 0 .15rem; }
-    .help { margin-top: .6rem; }
-    .help p + p { margin-top: .5rem; }
-    footer { border-top: 1px solid var(--rule); margin-top: .65rem; padding-top: .45rem; align-items: center; justify-content: flex-start; }
+    details { border-top: 1px solid var(--rule); }
+    summary { width: fit-content; padding: .17rem 0; font-size: .9rem; font-weight: 600; cursor: pointer; }
+    .options { padding: .2rem 0 .4rem; }
+    .help { line-height: 1.4; padding: .15rem 0 .5rem; }
+    .help p + p { margin-top: .4rem; }
+    .definitions { margin: .25rem 0 .45rem; display: grid; grid-template-columns: auto 1fr; gap: .17rem .65rem; }
+    .definitions dt { color: var(--ink); font-weight: 600; }
+    .definitions dd { margin: 0; }
+    footer { border-top: 1px solid var(--rule); padding-top: .12rem; align-items: center; }
     button, a { font: inherit; color: var(--accent); }
     button { background: transparent; border: 0; padding: .25rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: .15rem; }
     #copy-panel { margin-top: .55rem; }
     textarea { width: 100%; min-height: 6rem; display: block; font: .86rem/1.3 monospace; margin: .35rem 0; }
     [hidden], .legend [hidden] { display: none; }
-    @media (max-width: 34rem) {
-      #chart { height: 163px; }
+    @media (max-width: 39rem) {
       .control-grid { column-gap: 1rem; }
-      .details-line, .control p { font-size: .85rem; }
+      .control { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label value' 'slider slider'; }
+      .options { row-gap: .4rem; }
     }
-    @media (max-width: 26rem) {
-      .control-grid { grid-template-columns: minmax(0, 1fr); gap: .48rem; }
-      main { padding: .9rem .7rem; }
+    @media (max-width: 22rem) {
+      .control-grid { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+      .control { grid-template-columns: minmax(0, 1.2fr) minmax(3rem, 1fr) auto; grid-template-areas: 'label slider value'; }
+      .definitions { display: block; }
+      .definitions dd + dt { margin-top: .35rem; }
     }
   </style>
 </head>
 <body>
   <main>
     <h1>When does pressure to change plans help?</h1>
-    <p class="intro">Imagine two AI safety talks with the same evidence and options. Vary how strongly the speaker says you have a duty to change your plans now, even to leave school.</p>
+    <p class="intro">Hold the AI risk evidence fixed. Vary the speaker’s insistence that listeners have a duty to change plans, even to leave school.</p>
     <figure aria-label="Change in useful work as pressure increases">
-      <figcaption>
-        <div class="result-row">
-          <div aria-live="polite" aria-atomic="true"><strong class="result" id="net"></strong> <span class="units">per 100 attendees over five years</span></div>
-          <span id="balance"></span>
-        </div>
-        <p class="units">Additional AI safety work, in months at reference effectiveness</p>
+      <figcaption class="result-row" aria-live="polite" aria-atomic="true">
+        <strong class="result" id="net"></strong>
+        <span class="units">of useful work per 100 attendees over five years</span>
       </figcaption>
       <svg id="chart" role="img" aria-labelledby="plot-title plot-description"></svg>
       <div class="legend">
         <span><i class="key-line" aria-hidden="true"></i><span id="line-label"></span></span>
         <span id="band-key"><i class="key-band" aria-hidden="true"></i><span id="band-label"></span></span>
+        <span id="threshold"></span>
       </div>
-      <p class="details-line"><span id="threshold"></span> <span id="interval"></span></p>
     </figure>
 
-    <div class="control-grid">
-      <div class="control pressure">
-        <div class="label-row"><label for="d">Urgency of presentation</label><span class="value" id="d-value"></span></div>
+    <div class="control-grid primary">
+      <div class="control">
+        <label for="d">Moral pressure</label><span class="value" id="d-value"></span>
         <input id="d" type="range" min="0" max="1" step=".01" value=".5" aria-describedby="d-help">
-        <p id="d-help">0 leaves the choice to the listener. 1 makes the strongest moral demand for a major change.</p>
       </div>
       <div class="control">
-        <div class="label-row"><label for="r">Responder rate</label><span class="value" id="r-value"></span></div>
+        <label for="r">Responder rate</label><span class="value" id="r-value"></span>
         <input id="r" type="range" min="0" max="100" step="1" value="25" aria-describedby="r-help">
-        <p id="r-help">Share of listeners the moral appeal motivates to do more work.</p>
       </div>
       <div class="control">
-        <div class="label-row"><label for="c">Responder impact multiplier</label><span class="value" id="c-value"></span></div>
-        <input id="c" type="range" min="0" max="6" step=".1" value="1" aria-describedby="c-help">
-        <p id="c-help">Value of a responder’s extra month of work. 1× gives it reference effectiveness.</p>
-      </div>
-      <div class="control">
-        <div class="label-row"><label for="a">Responder gain</label><span class="value" id="a-value"></span></div>
+        <label for="a">Responder gain</label><span class="value" id="a-value"></span>
         <input id="a" type="range" min="0" max="12" step=".1" value="2" aria-describedby="a-help">
-        <p id="a-help">Extra months worked per responder at full pressure, before applying the multiplier.</p>
       </div>
       <div class="control">
-        <div class="label-row"><label for="b">Non-responder loss</label><span class="value" id="b-value"></span></div>
+        <label for="b">Non-responder loss</label><span class="value" id="b-value"></span>
         <input id="b" type="range" min="0" max="12" step=".1" value=".5" aria-describedby="b-help">
-        <p id="b-help">Useful months forgone per other listener at full pressure, averaging in zeros for people unaffected.</p>
       </div>
     </div>
+    <p id="tradeoff"></p>
     <details>
-      <summary>Uncertainty and the response at moderate pressure</summary>
+      <summary>Impact multiplier, uncertainty &amp; midpoint</summary>
       <div class="control-grid options">
         <div class="control">
-          <div class="label-row"><label for="spread">Responder-rate range</label><span class="value" id="spread-value"></span></div>
-          <input id="spread" type="range" min="0" max="100" step="1" value="10" aria-describedby="spread-help">
-          <p id="spread-help">Widen the shaded range by this many percentage points on either side, up to 0% and 100%. Set to zero for a single curve. Each rate is a possible assumption.</p>
+          <label for="c">Responder impact multiplier</label><span class="value" id="c-value"></span>
+          <input id="c" type="range" min="0" max="6" step=".1" value="1" aria-describedby="c-help">
         </div>
         <div class="control">
-          <div class="label-row"><label for="midpoint">Gain reached at half pressure</label><span class="value" id="midpoint-value"></span></div>
+          <label for="spread">Responder-rate range</label><span class="value" id="spread-value"></span>
+          <input id="spread" type="range" min="0" max="100" step="1" value="10" aria-describedby="spread-help">
+        </div>
+        <div class="control">
+          <label for="midpoint">Gain at half pressure</label><span class="value" id="midpoint-value"></span>
           <input id="midpoint" type="range" min="0" max="100" step="1" value="50" aria-describedby="midpoint-help">
-          <p id="midpoint-help">50% makes gains proportional to pressure. Try 75% if moderate pressure already delivers three quarters of the full gain. Losses stay proportional.</p>
         </div>
       </div>
     </details>
     <details>
-      <summary>What counts as useful work?</summary>
+      <summary>Slider guide &amp; calculation</summary>
       <div class="help">
-        <p>Compare each person with what they would have done after the same talk with zero pressure. A reference-month is the useful output of one month on a reference AI safety project. The five-year horizon counts work through any career or participation path. Someone who would have contributed a month and now contributes none generates a loss of one.</p>
-        <p>At full pressure the expected change per listener is <b>r × C × A − (1 − r) × B</b>. Here r is the responder rate, A the extra months worked, C their relative value, and B the useful months forgone by each other listener on average. If your estimate of A already counts useful output at reference effectiveness, use C = 1.</p>
-        <p>By default, multiplying by pressure gives the change at that setting. If you edit the halfway gain, the graph connects the zero, halfway and full gains with straight lines. The shaded edges repeat the same calculation at the two ends of the responder-rate range. Every starting value is illustrative.</p>
+        <p>Compare each listener with what they would have done after the same talk, with the same options and zero pressure. A useful month is the output of one month on a reference AI safety project. Count work through any career path.</p>
+        <dl class="definitions">
+          <dt>Moral pressure</dt><dd id="d-help">0 leaves the choice to listeners. 1 makes the strongest moral demand for a major life change.</dd>
+          <dt>Responder rate (r)</dt><dd id="r-help">Share of attendees whom that demand motivates to do extra work.</dd>
+          <dt>Responder gain (A)</dt><dd id="a-help">Extra months worked by one responder, on average, at full pressure.</dd>
+          <dt>Non-responder loss (B)</dt><dd id="b-help">Useful months forgone by one other attendee, on average, at full pressure. Include a zero for each unaffected listener.</dd>
+          <dt>Impact multiplier (C)</dt><dd id="c-help">Relative value of a responder’s extra month. Use 1× if the gain already measures useful output at reference effectiveness.</dd>
+          <dt>Responder-rate range</dt><dd id="spread-help">Shading varies r by this many percentage points on either side, within 0–100%. Set it to zero for one curve.</dd>
+          <dt>Halfway gain</dt><dd id="midpoint-help">Share of the full gain delivered at half pressure. Try 75% if moderate pressure already delivers three quarters of the gain.</dd>
+        </dl>
+        <p>At full pressure the net change per listener is <b>r × C × A − (1 − r) × B</b>. Gains and losses scale with pressure by default. Editing the halfway gain joins the zero, halfway and full gains with straight lines. The break-even comparison counts each responder’s gain after the multiplier. All starting values are illustrative.</p>
+        <p><span id="balance"></span> <span id="interval"></span></p>
       </div>
     </details>
     <footer>
@@ -255,13 +262,13 @@
         const line = series(settings.rate);
         const lower = series(rates[0]), upper = series(rates[1]);
         const axis = verticalScale([...lower, ...upper]);
-        const width = svg.clientWidth || 560, height = svg.clientHeight || 185;
+        const width = svg.clientWidth || 560, height = svg.clientHeight || 152;
         const tickFormat = new Intl.NumberFormat('en', {
           maximumFractionDigits: Math.max(0, 1 - Math.floor(Math.log10(axis.step)))
         });
         const tickWidth = Math.max(tickFormat.format(axis.low).length, tickFormat.format(axis.high).length, tickFormat.format(axis.step).length);
         plot = { left: Math.max(32, 9 * tickWidth + 10), right: width - 15 };
-        const bottom = height - 39, top = 12;
+        const bottom = height - 22, top = 9;
         const x = d => plot.left + d * (plot.right - plot.left);
         const y = v => bottom - (v - axis.low) * (bottom - top) / (axis.high - axis.low);
         const points = values => values.map((v, i) => x(knots[i]) + ',' + y(v));
@@ -279,13 +286,29 @@
           part('line', { class: isZero ? 'zero' : 'grid', x1: plot.left, x2: plot.right, y1: y(tick), y2: y(tick) });
           part('text', { x: plot.left - 7, y: y(tick) + 4, 'text-anchor': 'end' }, tickFormat.format(isZero ? 0 : tick));
         }
-        for (const d of [0, 0.25, 0.5, 0.75, 1]) {
-          part('text', { x: x(d), y: bottom + 17, 'text-anchor': 'middle' }, String(d));
+        const xTicks = width >= 520 ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1];
+        for (const d of xTicks) {
+          const anchor = d === 0 ? 'start' : d === 1 ? 'end' : 'middle';
+          const label = d === 0 ? '0 · No pressure' : d === 1 ? '1 · Full pressure' : String(d);
+          part('text', { x: x(d), y: bottom + 16, 'text-anchor': anchor }, label);
         }
-        part('text', { x: (plot.left + plot.right) / 2, y: height - 2, 'text-anchor': 'middle' }, 'Urgency of presentation');
         part('polyline', { class: 'curve', points: points(line).join(' ') });
         part('line', { class: 'guide', x1: x(settings.pressure), x2: x(settings.pressure), y1: top, y2: bottom });
         part('circle', { class: 'dot', cx: x(settings.pressure), cy: y(workAt(settings, settings.pressure).net), r: 4.6 });
+      }
+
+      function showTradeoff(rate) {
+        const note = element('tradeoff');
+        if (rate === 0 || rate === 1) {
+          note.textContent = rate === 0
+            ? 'With zero responders, any forgone work is a net loss.'
+            : 'With everyone responding, any extra useful work is a net gain.';
+          return;
+        }
+        const multiple = document.createElement('strong');
+        multiple.textContent = number.format((1 - rate) / rate) + '×';
+        note.replaceChildren('To break even, one responder’s gain must equal ', multiple,
+          ' the average loss per other listener.');
       }
 
       function render() {
@@ -302,14 +325,15 @@
           input.setAttribute('aria-valuetext', values[input.id].replace(' mo', ' months').replace(' pp', ' percentage points').replace('×', ' times'));
         }
         element('net').textContent = signed(point.net) + ' months';
-        element('balance').textContent = months(point.gained) + ' gained · ' + months(point.forgone) + ' forgone';
-        element('line-label').textContent = 'Responder rate ' + percent(s.rate);
+        element('balance').textContent = 'At this pressure, ' + months(point.gained) + ' useful months are gained and ' + months(point.forgone) + ' are forgone per 100 attendees.';
+        element('line-label').textContent = percent(s.rate) + ' responders';
         element('band-key').hidden = s.width === 0;
-        element('band-label').textContent = 'Range ' + percent(rates[0]) + '–' + percent(rates[1]);
+        element('band-label').textContent = percent(rates[0]) + '–' + percent(rates[1]) + ' range';
         const threshold = point.breakEvenRate === null
-          ? 'Every responder rate breaks even at this pressure.'
-          : 'The break-even responder rate here is ' + percent(point.breakEvenRate) + '.';
+          ? 'All rates break even'
+          : 'Break-even at ' + percent(point.breakEvenRate) + ' responders';
         element('threshold').textContent = threshold;
+        showTradeoff(s.rate);
         const band = s.width === 0 ? '' : 'The shaded range here is ' +
           signed(workAt(s, s.pressure, rates[0]).net) + ' to ' + signed(workAt(s, s.pressure, rates[1]).net) + ' months.';
         element('interval').textContent = band;
@@ -317,7 +341,7 @@
         const full = signed(workAt(s, 1).net);
         draw(s, rates, 'At pressure zero the change is zero. At half pressure it is ' + halfway +
           ' months and at full pressure it is ' + full + ' months per 100 attendees. At the selected pressure ' +
-          values.d + ' the change is ' + signed(point.net) + ' months. ' + threshold + ' ' + band);
+          values.d + ' the change is ' + signed(point.net) + ' months. ' + threshold + '. ' + band);
       }
 
       controls.forEach(control => control.addEventListener('input', render));
