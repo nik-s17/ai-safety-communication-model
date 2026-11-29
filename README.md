@@ -27,7 +27,9 @@ The advanced model distinguishes participation through an existing career from c
 
 To embed it, use **Copy LessWrong widget** on the hosted page. In a LessWrong post draft, type `/widget` on a new line, choose **Custom Widget**, paste the HTML in code view, and switch to preview. You can also copy the file directly from this repository. A pasted widget keeps the version you copied.
 
-The post version counts five-year changes in reference-months of useful AI safety work per 100 attendees. Its default equation is `100 × d × [r × C × A − (1 − r) × B]`. The optional shading varies the assumed responder rate. A second optional control sets the gain reached at half pressure, with straight lines between the three specified levels. The starting values and time horizon are illustrative.
+The post version starts from projects each group would actually finish over five years after the same talk with zero moral pressure. For every ten such projects, readers set how many extra projects responders complete (E) and how many other listeners’ projects still happen (K) at full pressure. The model gives both groups the same average initial number of completions per person. Each responder project has impact M relative to another listener’s project under either talk. The multiplier slider uses two logarithmic decades from 1× to 100×, with 10× at its midpoint.
+
+With proportional responses, the percentage change in impact relative to the original plans is `100 × d × [r × M × (E/10) − (1 − r) × (1 − K/10)] / [r × M + (1 − r)]`. The optional shading varies the responder rate. Editing the share of extra projects reached at half pressure makes gains piecewise linear. The illustrated full-pressure starting scenario (25% responders, two extra per ten, eight of ten kept, 2× impact) yields a 4% decrease and breaks even at 3×.
 
 ## Hosting
 

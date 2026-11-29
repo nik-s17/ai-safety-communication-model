@@ -62,6 +62,9 @@
     .key-band { height: .55rem; background: var(--band); border: 1px solid var(--zero); }
     .control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .05rem 1.25rem; }
     .primary { border-top: 1px solid var(--rule); padding-top: .2rem; }
+    .plan-anchor, .impact-control { grid-column: 1 / -1; }
+    .plan-anchor { font-size: .875rem; color: var(--muted); margin: .18rem 0 .08rem; }
+    .plan-anchor strong { color: var(--ink); }
     .control {
       min-width: 0; display: grid; align-items: center; gap: 0 .4rem;
       grid-template-columns: auto minmax(0, 1fr) auto;
@@ -71,6 +74,11 @@
     .value, .result { font-variant-numeric: tabular-nums; }
     .value { grid-area: value; text-align: right; white-space: nowrap; font-weight: 650; color: var(--accent); font-size: .9rem; }
     input[type=range] { grid-area: slider; margin: 0; display: block; width: 100%; min-width: 0; height: 1.65rem; accent-color: var(--accent); cursor: pointer; }
+    .log-track { grid-area: slider; min-width: 0; }
+    .impact-control .value { min-width: 3.2rem; }
+    .scale { display: grid; grid-template-columns: repeat(3, 1fr); margin: -.15rem .32rem 0; font-size: .77rem; line-height: 1.1; color: var(--muted); }
+    .scale span:nth-child(2) { text-align: center; }
+    .scale span:last-child { text-align: right; }
     #tradeoff { margin: .12rem 0 .3rem; font-size: .9rem; line-height: 1.35; }
     #tradeoff strong { color: var(--accent); }
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
@@ -105,10 +113,10 @@
   <main>
     <h1>When does pressure to change plans help?</h1>
     <p class="intro">Hold the AI risk evidence fixed. Vary the speaker’s insistence that listeners have a duty to change plans, even to leave school.</p>
-    <figure aria-label="Change in useful work as pressure increases">
+    <figure aria-label="Percentage change in project impact as moral pressure increases">
       <figcaption class="result-row" aria-live="polite" aria-atomic="true">
         <strong class="result" id="net"></strong>
-        <span class="units">of useful work per 100 attendees over five years</span>
+        <span class="units">change in five-year project impact vs. the same talk without pressure</span>
       </figcaption>
       <svg id="chart" role="img" aria-labelledby="plot-title plot-description"></svg>
       <div class="legend">
@@ -121,35 +129,39 @@
     <div class="control-grid primary">
       <div class="control">
         <label for="d">Moral pressure</label><span class="value" id="d-value"></span>
-        <input id="d" type="range" min="0" max="1" step=".01" value=".5" aria-describedby="d-help">
+        <input id="d" type="range" min="0" max="1" step=".01" value="1" aria-describedby="d-help">
       </div>
       <div class="control">
         <label for="r">Responder rate</label><span class="value" id="r-value"></span>
         <input id="r" type="range" min="0" max="100" step="1" value="25" aria-describedby="r-help">
       </div>
+      <p class="plan-anchor" id="plan-anchor">At full pressure, think of <strong>10 projects</strong> each group would otherwise finish.</p>
       <div class="control">
-        <label for="a">Responder gain</label><span class="value" id="a-value"></span>
-        <input id="a" type="range" min="0" max="12" step=".1" value="2" aria-describedby="a-help">
+        <label for="extra">Responders add</label><span class="value" id="extra-value"></span>
+        <input id="extra" type="range" min="0" max="20" step="1" value="2" aria-describedby="plan-anchor extra-help">
       </div>
       <div class="control">
-        <label for="b">Non-responder loss</label><span class="value" id="b-value"></span>
-        <input id="b" type="range" min="0" max="12" step=".1" value=".5" aria-describedby="b-help">
+        <label for="kept">Other listeners finish</label><span class="value" id="kept-value"></span>
+        <input id="kept" type="range" min="0" max="10" step="1" value="8" aria-describedby="plan-anchor kept-help">
+      </div>
+      <div class="control impact-control">
+        <label for="impact">Impact per responder project</label><span class="value" id="impact-value"></span>
+        <div class="log-track">
+          <input id="impact" type="range" min="0" max="2" step=".001" value=".301" aria-describedby="impact-help">
+          <div class="scale" aria-hidden="true"><span>1×</span><span>10×</span><span>100×</span></div>
+        </div>
       </div>
     </div>
     <p id="tradeoff"></p>
     <details>
-      <summary>Impact multiplier, uncertainty &amp; midpoint</summary>
+      <summary>Uncertainty &amp; gains at moderate pressure</summary>
       <div class="control-grid options">
-        <div class="control">
-          <label for="c">Responder impact multiplier</label><span class="value" id="c-value"></span>
-          <input id="c" type="range" min="0" max="6" step=".1" value="1" aria-describedby="c-help">
-        </div>
         <div class="control">
           <label for="spread">Responder-rate range</label><span class="value" id="spread-value"></span>
           <input id="spread" type="range" min="0" max="100" step="1" value="10" aria-describedby="spread-help">
         </div>
         <div class="control">
-          <label for="midpoint">Gain at half pressure</label><span class="value" id="midpoint-value"></span>
+          <label for="midpoint">Extra projects at half pressure</label><span class="value" id="midpoint-value"></span>
           <input id="midpoint" type="range" min="0" max="100" step="1" value="50" aria-describedby="midpoint-help">
         </div>
       </div>
@@ -157,17 +169,18 @@
     <details>
       <summary>Slider guide &amp; calculation</summary>
       <div class="help">
-        <p>Compare each listener with what they would have done after the same talk, with the same options and zero pressure. A useful month is the output of one month on a reference AI safety project. Count work through any career path.</p>
+        <p>Count projects that would actually be completed within five years after hearing the same evidence and options with zero moral pressure. The ten projects are pooled across a group. For example, adding two means responders go from ten completions to twelve. Keeping eight means two of the other listeners’ ten projects go unfinished.</p>
         <dl class="definitions">
           <dt>Moral pressure</dt><dd id="d-help">0 leaves the choice to listeners. 1 makes the strongest moral demand for a major life change.</dd>
           <dt>Responder rate (r)</dt><dd id="r-help">Share of attendees whom that demand motivates to do extra work.</dd>
-          <dt>Responder gain (A)</dt><dd id="a-help">Extra months worked by one responder, on average, at full pressure.</dd>
-          <dt>Non-responder loss (B)</dt><dd id="b-help">Useful months forgone by one other attendee, on average, at full pressure. Include a zero for each unaffected listener.</dd>
-          <dt>Impact multiplier (C)</dt><dd id="c-help">Relative value of a responder’s extra month. Use 1× if the gain already measures useful output at reference effectiveness.</dd>
+          <dt>Extra projects (E)</dt><dd id="extra-help">How many additional projects would responders finish for every ten their group would already have finished?</dd>
+          <dt>Projects kept (K)</dt><dd id="kept-help">How many of the other listeners’ ten original projects would still get finished? Ten means every project goes ahead.</dd>
+          <dt>Project impact (M)</dt><dd id="impact-help">One responder project is worth this many projects by other listeners, on average, under either talk. The logarithmic slider runs from 1× to 100×, with 10× halfway.</dd>
           <dt>Responder-rate range</dt><dd id="spread-help">Shading varies r by this many percentage points on either side, within 0–100%. Set it to zero for one curve.</dd>
-          <dt>Halfway gain</dt><dd id="midpoint-help">Share of the full gain delivered at half pressure. Try 75% if moderate pressure already delivers three quarters of the gain.</dd>
+          <dt>Halfway gain</dt><dd id="midpoint-help">Share of the extra responder projects already induced at half pressure. At 75%, half pressure delivers three quarters of the extras. Foregone plans scale proportionally with pressure.</dd>
         </dl>
-        <p>At full pressure the net change per listener is <b>r × C × A − (1 − r) × B</b>. Gains and losses scale with pressure by default. Editing the halfway gain joins the zero, halfway and full gains with straight lines. The break-even comparison counts each responder’s gain after the multiplier. All starting values are illustrative.</p>
+        <p><b>Starting plans.</b> Both groups start with the same expected number of completed projects per attendee. That makes the responder rate equal to their share of baseline projects. This setup describes an audience with existing plans in both groups.</p>
+        <p><b>Calculation.</b> Out of every 100 baseline projects, responders account for 100r and the others for 100(1 − r). Each responder project has weight M and each other project has weight 1. The graph shows <b>100 × (impact with pressure − baseline impact) / baseline impact</b>. The same weights apply on both sides. By default, half pressure produces half the full changes. Editing the midpoint connects the three specified gains with straight lines. The shaded edges use the low and high responder-rate settings. All starting values are illustrative.</p>
         <p><span id="balance"></span> <span id="interval"></span></p>
       </div>
     </details>
@@ -182,7 +195,7 @@
       <textarea id="source" readonly spellcheck="false"></textarea>
       <p class="units">Copy this into a LessWrong Custom Widget.</p>
     </div>
-    <noscript><p>At full pressure the change per 100 listeners is 100 × [r × C × A − (1 − r) × B]. Enable JavaScript to adjust the graph.</p></noscript>
+    <noscript><p>For each ten projects they would otherwise finish, responders complete ten plus the extra projects, and other listeners complete the number kept. Weight responder projects by their relative impact in both scenarios. Enable JavaScript to adjust the graph.</p></noscript>
   </main>
 
   <script id="model-math">
@@ -192,15 +205,28 @@
       return halfwayGain + (2 * pressure - 1) * (1 - halfwayGain);
     }
 
+    function impactMultiplier(logPosition) {
+      // Use the same three significant digits in the calculation and the readout.
+      return Number((10 ** logPosition).toPrecision(3));
+    }
+
     function workAt(settings, pressure, rate = settings.rate) {
-      const perResponder = settings.gain * settings.multiplier * fractionOfGain(pressure, settings.halfwayGain);
-      const perNonresponder = settings.loss * pressure;
-      const gained = 100 * rate * perResponder;
-      const forgone = 100 * (1 - rate) * perNonresponder;
-      const totalEffect = perResponder + perNonresponder;
+      const addedFraction = settings.extraPerTen / 10 * fractionOfGain(pressure, settings.halfwayGain);
+      const lostFraction = (10 - settings.keptPerTen) / 10 * pressure;
+      // Normalize to 100 projects that would be completed under zero pressure.
+      const responderPlans = 100 * rate;
+      const otherPlans = 100 - responderPlans;
+      const extraProjects = responderPlans * addedFraction;
+      const lostProjects = otherPlans * lostFraction;
+      const baselineImpact = responderPlans * settings.multiplier + otherPlans;
+      const changeInImpact = extraProjects * settings.multiplier - lostProjects;
+      const weightedAddedFraction = settings.multiplier * addedFraction;
+      const totalEffect = weightedAddedFraction + lostFraction;
       return {
-        gained, forgone, net: gained - forgone,
-        breakEvenRate: totalEffect === 0 ? null : perNonresponder / totalEffect
+        extraProjects, lostProjects, baselineImpact, changeInImpact,
+        netPercent: 100 * changeInImpact / baselineImpact,
+        breakEvenRate: totalEffect === 0 ? null : lostFraction / totalEffect,
+        breakEvenMultiplier: extraProjects === 0 ? null : lostProjects / extraProjects
       };
     }
 
@@ -216,20 +242,20 @@
       const number = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
       const percent = rate => number.format(100 * rate) + '%';
       const tinyNumber = new Intl.NumberFormat('en', { maximumSignificantDigits: 2 });
-      const months = value => {
+      const amount = value => {
         if (Math.abs(value) < 1e-10) return '0';
         return Math.abs(value) < 0.01 ? tinyNumber.format(value) : number.format(value);
       };
       const signed = value => {
         if (Math.abs(value) < 1e-10) return '0';
-        return (value > 0 ? '+' : '−') + months(Math.abs(value));
+        return (value > 0 ? '+' : '−') + amount(Math.abs(value));
       };
 
       function read() {
         return {
           pressure: element('d').valueAsNumber, rate: element('r').valueAsNumber / 100,
-          gain: element('a').valueAsNumber, loss: element('b').valueAsNumber,
-          multiplier: element('c').valueAsNumber, width: element('spread').valueAsNumber / 100,
+          extraPerTen: element('extra').valueAsNumber, keptPerTen: element('kept').valueAsNumber,
+          multiplier: impactMultiplier(element('impact').valueAsNumber), width: element('spread').valueAsNumber / 100,
           halfwayGain: element('midpoint').valueAsNumber / 100
         };
       }
@@ -258,7 +284,7 @@
 
       let plot;
       function draw(settings, rates, description) {
-        const series = rate => knots.map(d => workAt(settings, d, rate).net);
+        const series = rate => knots.map(d => workAt(settings, d, rate).netPercent);
         const line = series(settings.rate);
         const lower = series(rates[0]), upper = series(rates[1]);
         const axis = verticalScale([...lower, ...upper]);
@@ -267,14 +293,14 @@
           maximumFractionDigits: Math.max(0, 1 - Math.floor(Math.log10(axis.step)))
         });
         const tickWidth = Math.max(tickFormat.format(axis.low).length, tickFormat.format(axis.high).length, tickFormat.format(axis.step).length);
-        plot = { left: Math.max(32, 9 * tickWidth + 10), right: width - 15 };
+        plot = { left: Math.max(34, 9 * (tickWidth + 1) + 10), right: width - 15 };
         const bottom = height - 22, top = 9;
         const x = d => plot.left + d * (plot.right - plot.left);
         const y = v => bottom - (v - axis.low) * (bottom - top) / (axis.high - axis.low);
         const points = values => values.map((v, i) => x(knots[i]) + ',' + y(v));
         svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
         svg.replaceChildren();
-        part('title', { id: 'plot-title' }, 'Net change in useful months by urgency of presentation');
+        part('title', { id: 'plot-title' }, 'Percentage change in project impact by urgency of presentation');
         part('desc', { id: 'plot-description' }, description);
         if (rates[0] !== rates[1]) {
           part('polygon', { class: 'band', points: [...points(lower), ...points(upper).reverse()].join(' ') });
@@ -284,7 +310,7 @@
           const tick = axis.low + i * axis.step;
           const isZero = Math.abs(tick) < axis.step / 1000;
           part('line', { class: isZero ? 'zero' : 'grid', x1: plot.left, x2: plot.right, y1: y(tick), y2: y(tick) });
-          part('text', { x: plot.left - 7, y: y(tick) + 4, 'text-anchor': 'end' }, tickFormat.format(isZero ? 0 : tick));
+          part('text', { x: plot.left - 7, y: y(tick) + 4, 'text-anchor': 'end' }, tickFormat.format(isZero ? 0 : tick) + '%');
         }
         const xTicks = width >= 520 ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1];
         for (const d of xTicks) {
@@ -294,21 +320,27 @@
         }
         part('polyline', { class: 'curve', points: points(line).join(' ') });
         part('line', { class: 'guide', x1: x(settings.pressure), x2: x(settings.pressure), y1: top, y2: bottom });
-        part('circle', { class: 'dot', cx: x(settings.pressure), cy: y(workAt(settings, settings.pressure).net), r: 4.6 });
+        part('circle', { class: 'dot', cx: x(settings.pressure), cy: y(workAt(settings, settings.pressure).netPercent), r: 4.6 });
       }
 
-      function showTradeoff(rate) {
+      function showTradeoff(point) {
         const note = element('tradeoff');
-        if (rate === 0 || rate === 1) {
-          note.textContent = rate === 0
-            ? 'With zero responders, any forgone work is a net loss.'
-            : 'With everyone responding, any extra useful work is a net gain.';
+        if (point.breakEvenMultiplier === null) {
+          note.textContent = point.lostProjects === 0
+            ? 'At this pressure, the audience follows its original plans.'
+            : 'Only lost projects change the result at this pressure. Every multiplier gives a net loss.';
+          return;
+        }
+        if (point.lostProjects === 0) {
+          note.textContent = 'All original projects go ahead, so the extra responder projects add impact at every multiplier.';
           return;
         }
         const multiple = document.createElement('strong');
-        multiple.textContent = number.format((1 - rate) / rate) + '×';
-        note.replaceChildren('To break even, one responder’s gain must equal ', multiple,
-          ' the average loss per other listener.');
+        multiple.textContent = amount(point.breakEvenMultiplier) + '×';
+        let ending = '.';
+        if (point.breakEvenMultiplier > 100 + 1e-10) ending = ', above the slider’s 100× maximum.';
+        if (point.breakEvenMultiplier < 1 - 1e-10) ending = '. Even 1× gives a net gain.';
+        note.replaceChildren('The extra projects offset the lost plans at a responder impact multiplier of ', multiple, ending);
       }
 
       function render() {
@@ -316,16 +348,26 @@
         const rates = rateBounds(s.rate, s.width);
         const point = workAt(s, s.pressure);
         const values = {
-          d: s.pressure.toFixed(2), r: percent(s.rate), a: number.format(s.gain) + ' mo',
-          b: number.format(s.loss) + ' mo', c: number.format(s.multiplier) + '×',
+          d: s.pressure.toFixed(2), r: percent(s.rate),
+          extra: '+' + s.extraPerTen, kept: s.keptPerTen + ' of 10', impact: number.format(s.multiplier) + '×',
           spread: '±' + number.format(s.width * 100) + ' pp', midpoint: percent(s.halfwayGain)
+        };
+        const spoken = {
+          ...values,
+          extra: s.extraPerTen + ' extra projects for every ten original projects',
+          kept: s.keptPerTen + ' of ten original projects completed',
+          impact: s.multiplier + ' times the impact of a project by other listeners',
+          spread: 'plus or minus ' + number.format(s.width * 100) + ' percentage points'
         };
         for (const input of controls) {
           element(input.id + '-value').textContent = values[input.id];
-          input.setAttribute('aria-valuetext', values[input.id].replace(' mo', ' months').replace(' pp', ' percentage points').replace('×', ' times'));
+          input.setAttribute('aria-valuetext', spoken[input.id]);
         }
-        element('net').textContent = signed(point.net) + ' months';
-        element('balance').textContent = 'At this pressure, ' + months(point.gained) + ' useful months are gained and ' + months(point.forgone) + ' are forgone per 100 attendees.';
+        element('net').textContent = signed(point.netPercent) + '%';
+        element('balance').textContent = 'Per 100 projects originally expected, responders add ' +
+          amount(point.extraProjects) + ' and other listeners forgo ' + amount(point.lostProjects) +
+          '. In units of one ordinary project’s impact, the baseline is ' + amount(point.baselineImpact) +
+          ' and the change is ' + signed(point.changeInImpact) + '.';
         element('line-label').textContent = percent(s.rate) + ' responders';
         element('band-key').hidden = s.width === 0;
         element('band-label').textContent = percent(rates[0]) + '–' + percent(rates[1]) + ' range';
@@ -333,15 +375,15 @@
           ? 'All rates break even'
           : 'Break-even at ' + percent(point.breakEvenRate) + ' responders';
         element('threshold').textContent = threshold;
-        showTradeoff(s.rate);
+        showTradeoff(point);
         const band = s.width === 0 ? '' : 'The shaded range here is ' +
-          signed(workAt(s, s.pressure, rates[0]).net) + ' to ' + signed(workAt(s, s.pressure, rates[1]).net) + ' months.';
+          signed(workAt(s, s.pressure, rates[0]).netPercent) + '% to ' + signed(workAt(s, s.pressure, rates[1]).netPercent) + '%.';
         element('interval').textContent = band;
-        const halfway = signed(workAt(s, 0.5).net);
-        const full = signed(workAt(s, 1).net);
-        draw(s, rates, 'At pressure zero the change is zero. At half pressure it is ' + halfway +
-          ' months and at full pressure it is ' + full + ' months per 100 attendees. At the selected pressure ' +
-          values.d + ' the change is ' + signed(point.net) + ' months. ' + threshold + '. ' + band);
+        const halfway = signed(workAt(s, 0.5).netPercent);
+        const full = signed(workAt(s, 1).netPercent);
+        draw(s, rates, 'At zero pressure the change from existing plans is zero. At half pressure it is ' + halfway +
+          '% and at full pressure it is ' + full + '%. At the selected pressure ' +
+          values.d + ' the change in project impact is ' + signed(point.netPercent) + '%. ' + threshold + '. ' + band);
       }
 
       controls.forEach(control => control.addEventListener('input', render));
