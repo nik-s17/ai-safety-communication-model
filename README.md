@@ -21,6 +21,14 @@ Controls: r (responder fraction), A (responder benefit), B (nonresponder loss), 
 
 The advanced model distinguishes participation through an existing career from career redirection. It adds role fit, retraining time, retention and uncertainty. Settings do not translate directly between the two models.
 
+## LessWrong post widget
+
+[Open the paper version](https://nik-s17.github.io/ai-safety-communication-model/post.html). Its editable source is the single file `dist/post.html`, including the graph, styles, and equations. It runs offline and inside an `allow-scripts` sandbox.
+
+To embed it, use **Copy LessWrong widget** on the hosted page. In a LessWrong post draft, type `/widget` on a new line, choose **Custom Widget**, paste the HTML in code view, and switch to preview. You can also copy the file directly from this repository. A pasted widget keeps the version you copied.
+
+The post version counts five-year changes in reference-months of useful AI safety work per 100 attendees. Its default equation is `100 × d × [r × C × A − (1 − r) × B]`. The optional shading varies the assumed responder rate. A second optional control sets the gain reached at half pressure, with straight lines between the three specified levels. The starting values and time horizon are illustrative.
+
 ## Hosting
 
 The GitHub Pages workflow publishes `dist/` on pushes to main and can also be run manually. Select GitHub Actions in repository Settings → Pages. No runtime dependency on ChatGPT hosting.
