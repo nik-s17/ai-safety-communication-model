@@ -55,6 +55,7 @@
     #chart .band { fill: var(--band); }
     #chart .guide { stroke: var(--zero); stroke-dasharray: 3 4; }
     #chart .dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; }
+    #chart .peak-marker { fill: var(--paper); stroke: var(--accent); stroke-width: 2; }
     .legend { align-items: center; line-height: 1.35; }
     .legend span { display: inline-flex; align-items: center; gap: .28rem; }
     .key-line, .key-band { width: 1rem; display: inline-block; }
@@ -93,6 +94,8 @@
     footer { border-top: 1px solid var(--rule); padding-top: .12rem; align-items: center; }
     button, a { font: inherit; color: var(--accent); }
     button { background: transparent; border: 0; padding: .25rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: .15rem; }
+    .legend button { padding: 0; }
+    .legend button:disabled { color: var(--muted); cursor: default; text-decoration: none; }
     #copy-panel { margin-top: .55rem; }
     textarea { width: 100%; min-height: 6rem; display: block; font: .86rem/1.3 monospace; margin: .35rem 0; }
     [hidden], .legend [hidden] { display: none; }
@@ -122,6 +125,7 @@
       <div class="legend">
         <span><i class="key-line" aria-hidden="true"></i><span id="line-label"></span></span>
         <span id="band-key"><i class="key-band" aria-hidden="true"></i><span id="band-label"></span></span>
+        <button type="button" id="peak"></button>
         <span id="threshold"></span>
       </div>
     </figure>
@@ -162,7 +166,7 @@
         </div>
         <div class="control">
           <label for="midpoint">Extra projects at half pressure</label><span class="value" id="midpoint-value"></span>
-          <input id="midpoint" type="range" min="0" max="100" step="1" value="50" aria-describedby="midpoint-help">
+          <input id="midpoint" type="range" min="0" max="100" step="1" value="70" aria-describedby="midpoint-help">
         </div>
       </div>
     </details>
@@ -171,16 +175,17 @@
       <div class="help">
         <p>Count projects that would actually be completed within five years after hearing the same evidence and options with zero moral pressure. The ten projects are pooled across a group. For example, adding two means responders go from ten completions to twelve. Keeping eight means two of the other listeners’ ten projects go unfinished.</p>
         <dl class="definitions">
-          <dt>Moral pressure</dt><dd id="d-help">0 leaves the choice to listeners. 1 makes the strongest moral demand for a major life change.</dd>
-          <dt>Responder rate (r)</dt><dd id="r-help">Share of attendees whom that demand motivates to do extra work.</dd>
+          <dt>Moral pressure (d)</dt><dd id="d-help">0% leaves the choice to listeners. 100% makes the strongest moral demand for a major life change.</dd>
+          <dt>Responder rate (r)</dt><dd id="r-help">Share of attendees whose group is motivated to do extra work by the full appeal. A lighter appeal can prompt a fraction of those same extra projects.</dd>
           <dt>Extra projects (E)</dt><dd id="extra-help">How many additional projects would responders finish for every ten their group would already have finished?</dd>
           <dt>Projects kept (K)</dt><dd id="kept-help">How many of the other listeners’ ten original projects would still get finished? Ten means every project goes ahead.</dd>
-          <dt>Project impact (M)</dt><dd id="impact-help">One responder project is worth this many projects by other listeners, on average, under either talk. The logarithmic slider runs from 1× to 100×, with 10× halfway.</dd>
+          <dt>Project impact (M)</dt><dd id="impact-help">One responder project is worth this many projects by other listeners, on average, at every pressure level. The logarithmic slider runs from 1× to 100×, with 10× halfway.</dd>
           <dt>Responder-rate range</dt><dd id="spread-help">Shading varies r by this many percentage points on either side, within 0–100%. Set it to zero for one curve.</dd>
-          <dt>Halfway gain</dt><dd id="midpoint-help">Share of the extra responder projects already induced at half pressure. At 75%, half pressure delivers three quarters of the extras. Foregone plans scale proportionally with pressure.</dd>
+          <dt>Halfway gain (h)</dt><dd id="midpoint-help">By default, half pressure already prompts 70% of the extra responder projects. Set this to 50% for proportional gains or below 50% if most extras require a stronger appeal.</dd>
         </dl>
         <p><b>Starting plans.</b> Both groups start with the same expected number of completed projects per attendee. That makes the responder rate equal to their share of baseline projects. This setup describes an audience with existing plans in both groups.</p>
-        <p><b>Calculation.</b> Out of every 100 baseline projects, responders account for 100r and the others for 100(1 − r). Each responder project has weight M and each other project has weight 1. The graph shows <b>100 × (impact with pressure − baseline impact) / baseline impact</b>. The same weights apply on both sides. By default, half pressure produces half the full changes. Editing the midpoint connects the three specified gains with straight lines. The shaded edges use the low and high responder-rate settings. All starting values are illustrative.</p>
+        <p><b>What pressure changes.</b> Let g(d) be the share of extra responder projects induced by pressure d on a 0–1 scale. With the illustrative 70% halfway setting, <b>g(d) = d + 0.8d(1 − d)</b>. Each further increase in pressure adds fewer projects. Foregone plans grow in proportion to d. With a halfway share below 25%, gains start later. Above 75%, they reach their maximum before full pressure.</p>
+        <p><b>Calculation.</b> For every ten baseline projects in each group, responders finish <b>10 + E × g(d)</b> and other listeners finish <b>10 − (10 − K) × d</b>. Weight the responder count by rM and the other count by (1 − r). The graph shows <b>100 × (impact with pressure − baseline impact) / baseline impact</b>. The peak uses the selected responder rate and the slider’s one-percentage-point increments. Shading repeats the calculation at the low and high responder rates. All starting values are illustrative.</p>
         <p><span id="balance"></span> <span id="interval"></span></p>
       </div>
     </details>
@@ -199,10 +204,18 @@
   </main>
 
   <script id="model-math">
-    // The only extra shape assumption is the fraction of full gain at d = 0.5.
+    // A linearly changing marginal response gives a quadratic cumulative share.
+    // Extreme halfway shares delay the start or bring saturation forward.
     function fractionOfGain(pressure, halfwayGain) {
-      if (pressure <= 0.5) return 2 * pressure * halfwayGain;
-      return halfwayGain + (2 * pressure - 1) * (1 - halfwayGain);
+      if (halfwayGain < 0.25) {
+        const progress = Math.max(0, 1 - 2 * (1 - Math.sqrt(halfwayGain)) * (1 - pressure));
+        return progress * progress;
+      }
+      if (halfwayGain > 0.75) {
+        const progress = Math.min(1, 2 * (1 - Math.sqrt(1 - halfwayGain)) * pressure);
+        return progress * (2 - progress);
+      }
+      return pressure + (4 * halfwayGain - 2) * pressure * (1 - pressure);
     }
 
     function impactMultiplier(logPosition) {
@@ -233,6 +246,16 @@
     function rateBounds(rate, width) {
       return [Math.max(0, rate - width), Math.min(1, rate + width)];
     }
+
+    // The plot and its peak use every pressure selectable in the widget.
+    const pressureLevels = Array.from({ length: 101 }, (_, i) => i / 100);
+    function impactCurve(settings, rate = settings.rate) {
+      return pressureLevels.map(d => workAt(settings, d, rate).netPercent);
+    }
+    function maximaOnSlider(curve) {
+      const best = Math.max(...curve);
+      return { best, peaks: pressureLevels.filter((_, i) => best - curve[i] <= 1e-10) };
+    }
   </script>
   <script>
     (() => {
@@ -260,9 +283,15 @@
         };
       }
 
-      // Keep the axes fixed while the reader inspects different pressures.
-      // Every curve and band edge is linear between these three pressures.
-      const knots = [0, 0.5, 1];
+      function peakLabel(peaks) {
+        if (peaks.length === pressureLevels.length) return 'All pressures tie';
+        if (peaks.length === 1) return 'Peak at ' + percent(peaks[0]) + ' pressure';
+        const first = peaks[0], last = peaks[peaks.length - 1];
+        if (Math.round(100 * (last - first)) + 1 === peaks.length) {
+          return 'Peak from ' + percent(first) + ' to ' + percent(last) + ' pressure';
+        }
+        return 'Peaks at ' + peaks.map(percent).join(' and ') + ' pressure';
+      }
       function verticalScale(values) {
         const low = Math.min(0, ...values);
         const high = Math.max(0, ...values);
@@ -284,10 +313,17 @@
 
       let plot;
       function draw(settings, rates, description) {
-        const series = rate => knots.map(d => workAt(settings, d, rate).netPercent);
-        const line = series(settings.rate);
-        const lower = series(rates[0]), upper = series(rates[1]);
-        const axis = verticalScale([...lower, ...upper]);
+        const line = impactCurve(settings);
+        const lower = impactCurve(settings, rates[0]), upper = impactCurve(settings, rates[1]);
+        const axis = verticalScale([...lower, ...line, ...upper]);
+        const { best, peaks } = maximaOnSlider(line);
+        const peak = peakLabel(peaks);
+        const peakButton = element('peak');
+        peakButton.textContent = peak;
+        peakButton.dataset.pressure = String(peaks.includes(settings.pressure) ? settings.pressure : peaks[0]);
+        peakButton.disabled = peaks.length === pressureLevels.length;
+        peakButton.title = peakButton.disabled ? 'Every slider setting has the same impact.'
+          : 'Inspect the peak on the central curve (' + signed(best) + '% change in project impact).';
         const width = svg.clientWidth || 560, height = svg.clientHeight || 152;
         const tickFormat = new Intl.NumberFormat('en', {
           maximumFractionDigits: Math.max(0, 1 - Math.floor(Math.log10(axis.step)))
@@ -297,11 +333,11 @@
         const bottom = height - 22, top = 9;
         const x = d => plot.left + d * (plot.right - plot.left);
         const y = v => bottom - (v - axis.low) * (bottom - top) / (axis.high - axis.low);
-        const points = values => values.map((v, i) => x(knots[i]) + ',' + y(v));
+        const points = values => values.map((v, i) => x(pressureLevels[i]) + ',' + y(v));
         svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
         svg.replaceChildren();
         part('title', { id: 'plot-title' }, 'Percentage change in project impact by urgency of presentation');
-        part('desc', { id: 'plot-description' }, description);
+        part('desc', { id: 'plot-description' }, description + ' ' + peak + '.');
         if (rates[0] !== rates[1]) {
           part('polygon', { class: 'band', points: [...points(lower), ...points(upper).reverse()].join(' ') });
         }
@@ -315,10 +351,15 @@
         const xTicks = width >= 520 ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1];
         for (const d of xTicks) {
           const anchor = d === 0 ? 'start' : d === 1 ? 'end' : 'middle';
-          const label = d === 0 ? '0 · No pressure' : d === 1 ? '1 · Full pressure' : String(d);
+          let label = percent(d);
+          if (d === 0) label += width < 440 ? ' · None' : ' · No pressure';
+          if (d === 1) label += width < 440 ? ' · Full' : ' · Full pressure';
           part('text', { x: x(d), y: bottom + 16, 'text-anchor': anchor }, label);
         }
         part('polyline', { class: 'curve', points: points(line).join(' ') });
+        if (peaks.length === 1 && peaks[0] !== settings.pressure) {
+          part('circle', { class: 'peak-marker', cx: x(peaks[0]), cy: y(best), r: 3.5 });
+        }
         part('line', { class: 'guide', x1: x(settings.pressure), x2: x(settings.pressure), y1: top, y2: bottom });
         part('circle', { class: 'dot', cx: x(settings.pressure), cy: y(workAt(settings, settings.pressure).netPercent), r: 4.6 });
       }
@@ -348,7 +389,7 @@
         const rates = rateBounds(s.rate, s.width);
         const point = workAt(s, s.pressure);
         const values = {
-          d: s.pressure.toFixed(2), r: percent(s.rate),
+          d: percent(s.pressure), r: percent(s.rate),
           extra: '+' + s.extraPerTen, kept: s.keptPerTen + ' of 10', impact: number.format(s.multiplier) + '×',
           spread: '±' + number.format(s.width * 100) + ' pp', midpoint: percent(s.halfwayGain)
         };
@@ -387,6 +428,10 @@
       }
 
       controls.forEach(control => control.addEventListener('input', render));
+      element('peak').addEventListener('click', event => {
+        element('d').value = event.currentTarget.dataset.pressure;
+        render();
+      });
       element('reset').addEventListener('click', () => {
         for (const input of controls) input.value = input.defaultValue;
         render();

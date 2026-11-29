@@ -29,7 +29,11 @@ To embed it, use **Copy LessWrong widget** on the hosted page. In a LessWrong po
 
 The post version starts from projects each group would actually finish over five years after the same talk with zero moral pressure. For every ten such projects, readers set how many extra projects responders complete (E) and how many other listeners’ projects still happen (K) at full pressure. The model gives both groups the same average initial number of completions per person. Each responder project has impact M relative to another listener’s project under either talk. The multiplier slider uses two logarithmic decades from 1× to 100×, with 10× at its midpoint.
 
-With proportional responses, the percentage change in impact relative to the original plans is `100 × d × [r × M × (E/10) − (1 − r) × (1 − K/10)] / [r × M + (1 − r)]`. The optional shading varies the responder rate. Editing the share of extra projects reached at half pressure makes gains piecewise linear. The illustrated full-pressure starting scenario (25% responders, two extra per ten, eight of ten kept, 2× impact) yields a 4% decrease and breaks even at 3×.
+Pressure d changes the number of completions. Each responder project has the same value M at every pressure. Let g(d) be the share of the extra responder projects induced at pressure d. The two groups' project counts per ten baseline projects are `10 + E × g(d)` and `10 − (10 − K) × d`. Their weighted total is `I(d) = r × M × [10 + E × g(d)] + (1 − r) × [10 − (10 − K) × d]`. The chart reports `100 × [I(d) − I(0)] / I(0)`, with optional shading for uncertainty about r.
+
+The halfway slider sets h = g(0.5). For h between 25% and 75%, the unique quadratic through (0, 0), (0.5, h) and (1, 1) is `g(d) = d + (4h − 2)d(1 − d)`. At 50% this gives the proportional model. For h above 75%, gains build to saturation at `b = 0.5 / (1 − √(1 − h))`, with `g(d) = 1 − max(0, 1 − d/b)²`. For h below 25%, the curve is the reflection `1 − g(1 − d)` of the early-gains curve calibrated at `1 − h`. These extensions keep the full 0–100% halfway control monotone and bounded.
+
+The illustrative default is 70% of extra projects by half pressure. With 25% responders, two extra per ten, eight of ten kept and 2× project impact, the percent change simplifies to `2.4d − 6.4d²`. It peaks at 18.75% pressure in the continuous model (19% on the slider) and reaches −4% at full pressure. The chart compares all 101 selectable levels and reports ties when present.
 
 ## Hosting
 
