@@ -23,9 +23,23 @@ The advanced model distinguishes participation through an existing career from c
 
 ## LessWrong post widget
 
-[Open the paper version](https://nik-s17.github.io/ai-safety-communication-model/post.html). Its editable source is the single file `dist/post.html`, including the graph, styles, and equations. It runs offline and inside an `allow-scripts` sandbox.
+Both versions are self-contained HTML files that run offline and inside an `allow-scripts` sandbox.
 
 To embed it, use **Copy LessWrong widget** on the hosted page. In a LessWrong post draft, type `/widget` on a new line, choose **Custom Widget**, paste the HTML in code view, and switch to preview. You can also copy the file directly from this repository. A pasted widget keeps the version you copied.
+
+### Separate starting contributions
+
+This version compares talks that present the same evidence and opportunities with different levels of moral pressure. Responders are the fraction `r` of listeners disposed to pivot after hearing a serious case. Both groups can already be doing useful work at zero pressure. [Open this widget](https://nik-s17.github.io/ai-safety-communication-model/baselines.html) or [edit the self-contained source](dist/baselines.html).
+
+The five-year expected impact per ten audience members is `I(d) = r R M [1 + a g(d)] + (1 − r) S [1 − b d]`. After the calm talk, ten responders finish `R` projects and ten non-responders contribute `S` ordinary projects’ worth of support, including civic or professional action. One responder project is worth `M` ordinary projects at every pressure. At full pressure, `a` is the fraction of extra responder projects and `b` is the fraction of non-responder support lost. Adding two projects per ten gives `a = 0.2`. Keeping eight support units per ten gives `b = 0.2`.
+
+The graph reports `100 × [I(d) − I(0)] / I(0)`. The curve `g(d) = d + (4h − 2)d(1 − d)` passes through zero, the chosen halfway share `h`, and one. The halfway slider runs from 25% to 75% so this single quadratic stays monotone. The optional shaded band shows sensitivity to the responder rate. A zero baseline has an undefined percentage change.
+
+Both starting amounts default to ten for comparison with the previous widget. With all other defaults, full pressure gives −4%. Changing only non-responders’ starting support from ten to five gives +2.86%. Both are illustrative scenarios.
+
+### Previous version with equal starting contributions
+
+The previous version assumes equal initial project counts per person. [Open the previous widget](https://nik-s17.github.io/ai-safety-communication-model/post.html) or [edit its self-contained source](dist/post.html).
 
 The post version starts from projects each group would actually finish over five years after the same talk with zero moral pressure. For every ten such projects, readers set how many extra projects responders complete (E) and how many other listeners’ projects still happen (K) at full pressure. The model gives both groups the same average initial number of completions per person. Each responder project has impact M relative to another listener’s project under either talk. The multiplier slider uses two logarithmic decades from 1× to 100×, with 10× at its midpoint.
 

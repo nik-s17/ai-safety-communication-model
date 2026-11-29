@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How much moral pressure actually helps?</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #fff;
+      --ink: #192b29;
+      --muted: #425955;
+      --rule: #cdd8d5;
+      --grid: #dde5e2;
+      --zero: #526963;
+      --accent: #006457;
+      --band: #cce6df;
+      --focus: #245cbd;
+      font: 100%/1.45 system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #15201f;
+        --ink: #f2f6f4;
+        --muted: #bdcfca;
+        --rule: #455955;
+        --grid: #32433f;
+        --zero: #a9bbb5;
+        --accent: #83e1cd;
+        --band: #2d5149;
+        --focus: #a9c8ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 47rem; margin: auto; padding: .7rem clamp(.6rem, 2vw, 1rem); }
+    .embedded main { padding: .2rem .3rem .35rem; }
+    h1 { font: 600 clamp(1.3rem, 3.7vw, 1.65rem)/1.15 Georgia, serif; margin: 0 0 .15rem; }
+    p, figure { margin: 0; }
+    figure { margin: .45rem 0 .18rem; }
+    .result-row, .legend, footer {
+      display: flex; align-items: baseline; gap: .12rem .8rem; flex-wrap: wrap;
+    }
+    .result { font-size: 1.25rem; font-weight: 650; line-height: 1.2; color: var(--accent); }
+    .units, .legend, .help, footer { font-size: .875rem; color: var(--muted); }
+    .result-row { column-gap: .4rem; }
+    #chart { display: block; width: 100%; height: clamp(8.25rem, 24vw, 9.5rem); cursor: crosshair; touch-action: pan-y; }
+    #chart text { fill: var(--muted); font: 13px system-ui, sans-serif; }
+    #chart .grid { stroke: var(--grid); }
+    #chart .zero { stroke: var(--zero); stroke-width: 1.5; }
+    #chart .curve { stroke: var(--accent); stroke-width: 3; fill: none; stroke-linejoin: round; }
+    #chart .band { fill: var(--band); }
+    #chart .guide { stroke: var(--zero); stroke-dasharray: 3 4; }
+    #chart .dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; }
+    #chart .peak-marker { fill: var(--paper); stroke: var(--accent); stroke-width: 2; }
+    .legend { align-items: center; line-height: 1.35; }
+    .legend span { display: inline-flex; align-items: center; gap: .28rem; }
+    .key-line, .key-band { width: 1rem; display: inline-block; }
+    .key-line { border-top: 3px solid var(--accent); }
+    .key-band { height: .55rem; background: var(--band); border: 1px solid var(--zero); }
+    .control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .05rem 1.25rem; }
+    .primary { border-top: 1px solid var(--rule); padding-top: .2rem; }
+    .plan-anchor, .impact-control { grid-column: 1 / -1; }
+    .plan-anchor { font-size: .875rem; color: var(--muted); margin: .18rem 0 .08rem; }
+    .plan-anchor strong { color: var(--ink); }
+    .control {
+      min-width: 0; display: grid; align-items: center; gap: 0 .4rem;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'label slider value';
+    }
+    label { grid-area: label; font-size: .9rem; font-weight: 600; line-height: 1.25; }
+    .value, .result { font-variant-numeric: tabular-nums; }
+    .value { grid-area: value; text-align: right; white-space: nowrap; font-weight: 650; color: var(--accent); font-size: .9rem; }
+    input[type=range] { grid-area: slider; margin: 0; display: block; width: 100%; min-width: 0; height: 1.65rem; accent-color: var(--accent); cursor: pointer; }
+    .log-track { grid-area: slider; min-width: 0; }
+    .impact-control .value { min-width: 3.2rem; }
+    .scale { display: grid; grid-template-columns: repeat(3, 1fr); margin: -.15rem .32rem 0; font-size: .77rem; line-height: 1.1; color: var(--muted); }
+    .scale span:nth-child(2) { text-align: center; }
+    .scale span:last-child { text-align: right; }
+    #tradeoff { margin: .12rem 0 .3rem; font-size: .9rem; line-height: 1.35; }
+    #tradeoff strong { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    details { border-top: 1px solid var(--rule); }
+    summary { width: fit-content; padding: .17rem 0; font-size: .9rem; font-weight: 600; cursor: pointer; }
+    .options { padding: .2rem 0 .4rem; }
+    .baseline-controls { padding: .06rem 0 .1rem; }
+    .baseline-controls + p { font-size: .875rem; color: var(--muted); padding: .03rem 0 .35rem; }
+    .equation { font: 1.04rem/1.5 Georgia, serif; color: var(--ink); }
+    .equation var { white-space: nowrap; }
+    .help { line-height: 1.4; padding: .15rem 0 .5rem; }
+    .help p + p { margin-top: .4rem; }
+    .definitions { margin: .25rem 0 .45rem; display: grid; grid-template-columns: auto 1fr; gap: .17rem .65rem; }
+    .definitions dt { color: var(--ink); font-weight: 600; }
+    .definitions dd { margin: 0; }
+    footer { border-top: 1px solid var(--rule); padding-top: .12rem; align-items: center; }
+    button, a { font: inherit; color: var(--accent); }
+    button { background: transparent; border: 0; padding: .25rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: .15rem; }
+    .legend button { padding: 0; }
+    .legend button:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+    #copy-panel { margin-top: .55rem; }
+    textarea { width: 100%; min-height: 6rem; display: block; font: .86rem/1.3 monospace; margin: .35rem 0; }
+    [hidden], .legend [hidden] { display: none; }
+    @media (max-width: 39rem) {
+      .control-grid { column-gap: 1rem; }
+      .control { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label value' 'slider slider'; }
+      .options { row-gap: .4rem; }
+    }
+    @media (max-width: 22rem) {
+      .control-grid { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+      .control { grid-template-columns: minmax(0, 1.2fr) minmax(3rem, 1fr) auto; grid-template-areas: 'label slider value'; }
+      .definitions { display: block; }
+      .definitions dd + dt { margin-top: .35rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>How much moral pressure actually helps?</h1>
+    <figure aria-label="Percentage change in total contribution to AI safety as moral pressure increases">
+      <figcaption class="result-row" aria-live="polite" aria-atomic="true">
+        <strong class="result" id="net"></strong>
+        <span class="units">change in five-year contribution vs. the same talk without moral pressure</span>
+      </figcaption>
+      <svg id="chart" role="img" aria-labelledby="plot-title plot-description"></svg>
+      <div class="legend">
+        <span><i class="key-line" aria-hidden="true"></i><span id="line-label"></span></span>
+        <span id="band-key"><i class="key-band" aria-hidden="true"></i><span id="band-label"></span></span>
+        <button type="button" id="peak"></button>
+        <span id="threshold"></span>
+      </div>
+    </figure>
+
+    <div class="control-grid primary">
+      <div class="control">
+        <label for="d">Moral pressure</label><span class="value" id="d-value"></span>
+        <input id="d" type="range" min="0" max="1" step=".01" value="1" aria-describedby="d-help">
+      </div>
+      <div class="control">
+        <label for="r">Responder rate</label><span class="value" id="r-value"></span>
+        <input id="r" type="range" min="0" max="100" step="1" value="25" aria-describedby="r-help">
+      </div>
+      <p class="plan-anchor" id="plan-anchor">Under full pressure, how much changes for every <strong>10 responder projects</strong> or <strong>10 units of non-responder support</strong> already expected?</p>
+      <div class="control">
+        <label for="extra">Responders add</label><span class="value" id="extra-value"></span>
+        <input id="extra" type="range" min="0" max="20" step="1" value="2" aria-describedby="plan-anchor extra-help">
+      </div>
+      <div class="control">
+        <label for="kept">Non-responders keep</label><span class="value" id="kept-value"></span>
+        <input id="kept" type="range" min="0" max="10" step="1" value="8" aria-describedby="plan-anchor kept-help">
+      </div>
+      <div class="control impact-control">
+        <label for="impact">Impact per responder project</label><span class="value" id="impact-value"></span>
+        <div class="log-track">
+          <input id="impact" type="range" min="0" max="2" step=".001" value=".301" aria-describedby="impact-help">
+          <div class="scale" aria-hidden="true"><span>1×</span><span>10×</span><span>100×</span></div>
+        </div>
+      </div>
+    </div>
+    <p id="tradeoff"></p>
+    <details open>
+      <summary>What each group would do after a calm talk</summary>
+      <p class="plan-anchor" id="baseline-anchor">Compare two groups of <strong>ten people each</strong> over five years. One unit of support is the impact of one ordinary AI safety project.</p>
+      <div class="control-grid baseline-controls">
+        <div class="control">
+          <label for="baseline-projects">Projects by 10 responders</label><span class="value" id="baseline-projects-value"></span>
+          <input id="baseline-projects" type="range" min="0" max="50" step=".5" value="10" aria-describedby="baseline-anchor baseline-projects-help">
+        </div>
+        <div class="control">
+          <label for="baseline-support">Support from 10 non-responders</label><span class="value" id="baseline-support-value"></span>
+          <input id="baseline-support" type="range" min="0" max="50" step=".5" value="10" aria-describedby="baseline-anchor baseline-support-help">
+        </div>
+      </div>
+      <p id="baseline-share"></p>
+    </details>
+    <details>
+      <summary>Uncertainty &amp; gains at moderate pressure</summary>
+      <div class="control-grid options">
+        <div class="control">
+          <label for="spread">Responder-rate range</label><span class="value" id="spread-value"></span>
+          <input id="spread" type="range" min="0" max="100" step="1" value="10" aria-describedby="spread-help">
+        </div>
+        <div class="control">
+          <label for="midpoint">Gain realized by half pressure</label><span class="value" id="midpoint-value"></span>
+          <input id="midpoint" type="range" min="25" max="75" step="1" value="70" aria-describedby="midpoint-help">
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary>Slider guide &amp; calculation</summary>
+      <div class="help">
+        <p>Imagine two versions of the same fellowship. Both present the same AI risk evidence and the same opportunities for action. In the calm version, students decide how those considerations fit into their lives. In the high-pressure version, the speaker says the stakes make it a moral obligation to change course immediately, even to drop out.</p>
+        <dl class="definitions">
+          <dt>Moral pressure (d)</dt><dd id="d-help">How strongly the speaker argues that listeners have a duty to make a major personal change. Zero is the calm talk and one is the strongest appeal.</dd>
+          <dt>Responder rate (r)</dt><dd id="r-help">Fraction of this audience already disposed to pivot after hearing a serious case for AI safety. A person stays in the same group at every pressure setting.</dd>
+          <dt>Calm responder projects (R)</dt><dd id="baseline-projects-help">How many safety projects would ten responders finish after the calm talk? Include work arising from career changes they would already make.</dd>
+          <dt>Calm non-responder support (S)</dt><dd id="baseline-support-help">How much would ten non-responders contribute after the calm talk? Include projects, policy efforts, voting and other support. Choose an ordinary safety project as a benchmark and estimate how many such projects all that work is worth in total.</dd>
+          <dt>Responder project impact (M)</dt><dd id="impact-help">Average impact of one responder project in benchmark-project units. The same multiplier applies to existing and extra projects at every pressure. The logarithmic slider runs from 1× to 100×, with 10× halfway.</dd>
+          <dt>Extra responder work (a)</dt><dd id="extra-help">Fractional increase in responder projects at full pressure. Adding two for every ten they would already finish gives a = 0.20. Finishing something sooner counts if it brings the work inside the five-year window.</dd>
+          <dt>Non-responder loss (b)</dt><dd id="kept-help">Fraction of the calm group’s total support lost at full pressure. Keeping eight of ten units gives b = 0.20. People who continue contributing still count toward the eight kept.</dd>
+          <dt>Halfway gain (h)</dt><dd id="midpoint-help">Fraction of the full responder gain already realized at half pressure. At 70%, seven of every ten extra projects happen by then. At 50%, gains are proportional to pressure.</dd>
+          <dt>Responder-rate range</dt><dd id="spread-help">Shading varies r by this many percentage points on either side, within 0–100%. It shows how the answer varies across those assumptions. Set it to zero to see just the selected rate.</dd>
+        </dl>
+        <p class="equation"><var>I(d)</var> = <var>r R M</var> [1 + <var>a g(d)</var>] + (1 − <var>r</var>) <var>S</var> [1 − <var>b d</var>]</p>
+        <p><b>I(d)</b> is the expected contribution of ten audience members over five years, measured in benchmark-project units. At zero pressure their contribution is <b>I(0) = rRM + (1 − r)S</b>. The graph shows the percentage change from that baseline, <b>100 × [I(d) − I(0)] / I(0)</b>. Multiplying both starting amounts by the same factor leaves that percentage unchanged.</p>
+        <p><b>g(d)</b> is the fraction of the extra responder projects that happen at pressure d. The curve goes through zero, the chosen halfway gain h, and one. We use <b>g(d) = d + (4h − 2)d(1 − d)</b> with h between 25% and 75% so gains increase smoothly. At the illustrative 70% setting this becomes <b>g(d) = d + 0.8d(1 − d)</b>. Non-responder losses grow in proportion to pressure. The peak compares all 101 settings on the slider.</p>
+        <p><span id="balance"></span> <span id="interval"></span></p>
+      </div>
+    </details>
+    <footer>
+      <button id="reset" type="button">Reset assumptions</button>
+      <button id="copy" type="button" hidden>Copy LessWrong widget</button>
+      <a id="original" href="https://nik-s17.github.io/ai-safety-communication-model/post.html" hidden>Previous widget</a>
+      <span id="copy-status" role="status"></span>
+    </footer>
+    <div id="copy-panel" hidden>
+      <label for="source">Widget HTML</label>
+      <textarea id="source" readonly spellcheck="false"></textarea>
+      <p class="units">Copy this into a LessWrong Custom Widget.</p>
+    </div>
+    <noscript><p>The model adds the value of projects completed by responders and support given by non-responders. It compares each pressure level with what both groups would do after a calm presentation. Enable JavaScript to adjust the graph.</p></noscript>
+  </main>
+
+  <script id="model-math">
+    // One quadratic through (0, 0), (0.5, h) and (1, 1). The slider keeps it monotone.
+    function fractionOfGain(pressure, halfwayGain) {
+      return pressure + (4 * halfwayGain - 2) * pressure * (1 - pressure);
+    }
+
+    function impactMultiplier(logPosition) {
+      // Use the same three significant digits in the calculation and the readout.
+      return Number((10 ** logPosition).toPrecision(3));
+    }
+
+    function workAt(settings, pressure, rate = settings.rate) {
+      const addedFraction = settings.extraPerTen / 10 * fractionOfGain(pressure, settings.halfwayGain);
+      const lostFraction = (10 - settings.keptPerTen) / 10 * pressure;
+      // R and S are each elicited for ten people. Combine them for ten audience members.
+      const baselineProjects = rate * settings.responderProjects;
+      const baselineSupport = (1 - rate) * settings.otherSupport;
+      const responderImpact = baselineProjects * settings.multiplier;
+      const baselineImpact = responderImpact + baselineSupport;
+      const extraProjects = baselineProjects * addedFraction;
+      const gainedImpact = extraProjects * settings.multiplier;
+      const lostSupport = baselineSupport * lostFraction;
+      const difference = gainedImpact - lostSupport;
+      const changeInImpact = Math.abs(difference) <= 8 * Number.EPSILON * (gainedImpact + lostSupport) ? 0 : difference;
+      const gainPerTenResponders = settings.responderProjects * settings.multiplier * addedFraction;
+      const lossPerTenOthers = settings.otherSupport * lostFraction;
+      const totalEffect = gainPerTenResponders + lossPerTenOthers;
+      return {
+        extraProjects, gainedImpact, lostSupport, responderImpact, baselineImpact, changeInImpact,
+        netPercent: baselineImpact === 0 ? null : 100 * changeInImpact / baselineImpact,
+        breakEvenRate: totalEffect === 0 ? null : lossPerTenOthers / totalEffect,
+        breakEvenMultiplier: extraProjects === 0 ? null : lostSupport / extraProjects
+      };
+    }
+
+    function rateBounds(rate, width) {
+      return [Math.max(0, rate - width), Math.min(1, rate + width)];
+    }
+
+    // The plot and its peak use every pressure selectable in the widget.
+    const pressureLevels = Array.from({ length: 101 }, (_, i) => i / 100);
+    function impactCurve(settings, rate = settings.rate) {
+      return pressureLevels.map(d => workAt(settings, d, rate).netPercent);
+    }
+    function maximaOnSlider(curve) {
+      const best = Math.max(...curve);
+      return { best, peaks: pressureLevels.filter((_, i) => best - curve[i] <= 1e-10) };
+    }
+  </script>
+  <script>
+    (() => {
+      const element = id => document.getElementById(id);
+      const controls = Array.from(document.querySelectorAll('input[type=range]'));
+      const svg = element('chart');
+      const number = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+      const tinyNumber = new Intl.NumberFormat('en', { maximumSignificantDigits: 2 });
+      const amount = value => {
+        if (Math.abs(value) < 1e-10) return '0';
+        return Math.abs(value) < 0.01 ? tinyNumber.format(value) : number.format(value);
+      };
+      const percent = rate => amount(100 * rate) + '%';
+      const signed = value => {
+        if (Math.abs(value) < 1e-10) return '0';
+        return (value > 0 ? '+' : '−') + amount(Math.abs(value));
+      };
+
+      function read() {
+        return {
+          pressure: element('d').valueAsNumber, rate: element('r').valueAsNumber / 100,
+          extraPerTen: element('extra').valueAsNumber, keptPerTen: element('kept').valueAsNumber,
+          responderProjects: element('baseline-projects').valueAsNumber, otherSupport: element('baseline-support').valueAsNumber,
+          multiplier: impactMultiplier(element('impact').valueAsNumber), width: element('spread').valueAsNumber / 100,
+          halfwayGain: element('midpoint').valueAsNumber / 100
+        };
+      }
+
+      function peakLabel(peaks) {
+        if (peaks.length === pressureLevels.length) return 'All pressures tie';
+        if (peaks.length === 1) return 'Peak at ' + percent(peaks[0]) + ' pressure';
+        const first = peaks[0], last = peaks[peaks.length - 1];
+        if (Math.round(100 * (last - first)) + 1 === peaks.length) {
+          return 'Peak from ' + percent(first) + ' to ' + percent(last) + ' pressure';
+        }
+        return 'Peaks at ' + peaks.map(percent).join(' and ') + ' pressure';
+      }
+      function verticalScale(values) {
+        const low = Math.min(0, ...values);
+        const high = Math.max(0, ...values);
+        if (high === low) return { low: -1, high: 1, step: 1 };
+        const target = (high - low) / 4;
+        const magnitude = 10 ** Math.floor(Math.log10(target));
+        const step = [1, 2, 2.5, 5, 10].find(n => n * magnitude >= target) * magnitude;
+        return { low: Math.floor(low / step) * step, high: Math.ceil(high / step) * step, step };
+      }
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+      function part(name, attributes, content) {
+        const child = document.createElementNS(svgNS, name);
+        for (const [key, value] of Object.entries(attributes)) child.setAttribute(key, value);
+        if (content !== undefined) child.textContent = content;
+        svg.append(child);
+        return child;
+      }
+
+      let plot;
+      function draw(settings, rates, description) {
+        const line = impactCurve(settings);
+        const showBand = rates[0] !== rates[1];
+        const lower = showBand ? impactCurve(settings, rates[0]) : line;
+        const upper = showBand ? impactCurve(settings, rates[1]) : line;
+        const axis = verticalScale([...lower, ...line, ...upper]);
+        const { best, peaks } = maximaOnSlider(line);
+        const peak = peakLabel(peaks);
+        const peakButton = element('peak');
+        peakButton.textContent = peak;
+        peakButton.dataset.pressure = String(peaks.includes(settings.pressure) ? settings.pressure : peaks[0]);
+        peakButton.disabled = peaks.length === pressureLevels.length;
+        peakButton.title = peakButton.disabled ? 'Every slider setting has the same impact.'
+          : 'Inspect the peak on the central curve (' + signed(best) + '% change in total contribution).';
+        const width = svg.clientWidth || 560, height = svg.clientHeight || 152;
+        const tickFormat = new Intl.NumberFormat('en', {
+          maximumFractionDigits: Math.max(0, 1 - Math.floor(Math.log10(axis.step)))
+        });
+        const tickWidth = Math.max(tickFormat.format(axis.low).length, tickFormat.format(axis.high).length, tickFormat.format(axis.step).length);
+        plot = { left: Math.max(34, 9 * (tickWidth + 1) + 10), right: width - 15 };
+        const bottom = height - 22, top = 9;
+        const x = d => plot.left + d * (plot.right - plot.left);
+        const y = v => bottom - (v - axis.low) * (bottom - top) / (axis.high - axis.low);
+        const points = values => values.map((v, i) => x(pressureLevels[i]) + ',' + y(v));
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+        svg.replaceChildren();
+        part('title', { id: 'plot-title' }, 'Percentage change in total contribution to AI safety by moral pressure');
+        part('desc', { id: 'plot-description' }, description + ' ' + peak + '.');
+        if (showBand) {
+          part('polygon', { class: 'band', points: [...points(lower), ...points(upper).reverse()].join(' ') });
+        }
+        const count = Math.round((axis.high - axis.low) / axis.step);
+        for (let i = 0; i <= count; i++) {
+          const tick = axis.low + i * axis.step;
+          const isZero = Math.abs(tick) < axis.step / 1000;
+          part('line', { class: isZero ? 'zero' : 'grid', x1: plot.left, x2: plot.right, y1: y(tick), y2: y(tick) });
+          part('text', { x: plot.left - 7, y: y(tick) + 4, 'text-anchor': 'end' }, tickFormat.format(isZero ? 0 : tick) + '%');
+        }
+        const xTicks = width >= 520 ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1];
+        for (const d of xTicks) {
+          const anchor = d === 0 ? 'start' : d === 1 ? 'end' : 'middle';
+          let label = percent(d);
+          if (d === 0) label += width < 440 ? ' · None' : ' · No pressure';
+          if (d === 1) label += width < 440 ? ' · Full' : ' · Full pressure';
+          part('text', { x: x(d), y: bottom + 16, 'text-anchor': anchor }, label);
+        }
+        part('polyline', { class: 'curve', points: points(line).join(' ') });
+        if (peaks.length === 1 && peaks[0] !== settings.pressure) {
+          part('circle', { class: 'peak-marker', cx: x(peaks[0]), cy: y(best), r: 3.5 });
+        }
+        part('line', { class: 'guide', x1: x(settings.pressure), x2: x(settings.pressure), y1: top, y2: bottom });
+        part('circle', { class: 'dot', cx: x(settings.pressure), cy: y(workAt(settings, settings.pressure).netPercent), r: 4.6 });
+      }
+
+      function showTradeoff(point) {
+        const note = element('tradeoff');
+        if (point.breakEvenMultiplier === null) {
+          note.textContent = point.lostSupport === 0
+            ? 'Both groups contribute what they would after a calm talk.'
+            : 'At this pressure, some support is lost and responders add zero projects.';
+          return;
+        }
+        if (point.lostSupport === 0) {
+          note.textContent = 'All the original support carries through, so each extra responder project adds to the total.';
+          return;
+        }
+        const multiple = document.createElement('strong');
+        multiple.textContent = amount(point.breakEvenMultiplier) + '×';
+        let ending = '.';
+        if (point.breakEvenMultiplier > 100 + 1e-10) ending = ', above the slider’s 100× maximum.';
+        if (point.breakEvenMultiplier < 1 - 1e-10) ending = '. Even 1× gives a net gain.';
+        note.replaceChildren('At this pressure, each extra responder project needs to be worth ', multiple, ' an ordinary project to offset the lost support', ending);
+      }
+
+      function showEmptyBaseline() {
+        plot = null;
+        element('net').textContent = '—';
+        element('line-label').textContent = '';
+        element('line-label').parentElement.hidden = true;
+        element('band-key').hidden = true;
+        element('peak').hidden = true;
+        element('threshold').textContent = '';
+        element('tradeoff').textContent = 'A percentage change needs a positive starting contribution. Increase a starting amount for a group present in the audience.';
+        element('baseline-share').textContent = 'This audience contributes zero units after the calm talk.';
+        element('balance').textContent = 'Expected total contribution is zero at every pressure because both changes scale with existing contributions.';
+        element('interval').textContent = '';
+        const width = svg.clientWidth || 560, height = svg.clientHeight || 152;
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+        svg.replaceChildren();
+        part('title', { id: 'plot-title' }, 'Zero baseline contribution');
+        part('desc', { id: 'plot-description' }, element('tradeoff').textContent);
+        part('text', { x: width / 2, y: height / 2, 'text-anchor': 'middle' }, 'Percentage change is undefined at a zero baseline.');
+      }
+
+      function render() {
+        const s = read();
+        const point = workAt(s, s.pressure);
+        const values = {
+          d: percent(s.pressure), r: percent(s.rate),
+          extra: '+' + s.extraPerTen, kept: s.keptPerTen + ' of 10', impact: number.format(s.multiplier) + '×',
+          'baseline-projects': amount(s.responderProjects), 'baseline-support': amount(s.otherSupport),
+          spread: '±' + number.format(s.width * 100) + ' pp', midpoint: percent(s.halfwayGain)
+        };
+        const spoken = {
+          ...values,
+          extra: s.extraPerTen + ' extra projects for every ten original projects',
+          kept: s.keptPerTen + ' of ten units of original support retained',
+          impact: s.multiplier + ' times the impact of an ordinary safety project',
+          'baseline-projects': amount(s.responderProjects) + ' projects per ten responders after a calm talk',
+          'baseline-support': amount(s.otherSupport) + ' benchmark-project units per ten non-responders after a calm talk',
+          spread: 'plus or minus ' + number.format(s.width * 100) + ' percentage points'
+        };
+        for (const input of controls) {
+          element(input.id + '-value').textContent = values[input.id];
+          input.setAttribute('aria-valuetext', spoken[input.id]);
+        }
+        if (point.baselineImpact === 0) {
+          showEmptyBaseline();
+          return;
+        }
+        element('net').textContent = signed(point.netPercent) + '%';
+        element('baseline-share').textContent = 'Responders are ' + percent(s.rate) + ' of listeners and account for ' +
+          percent(point.responderImpact / point.baselineImpact) + ' of expected impact after a calm talk.';
+        element('balance').textContent = 'Per ten listeners, the calm talk yields ' + amount(point.baselineImpact) +
+          ' impact units. At this pressure responders add ' + amount(point.gainedImpact) + ' units and non-responders give up ' +
+          amount(point.lostSupport) + ', for a total of ' + amount(point.baselineImpact + point.changeInImpact) + '.';
+        element('line-label').parentElement.hidden = false;
+        element('peak').hidden = false;
+        element('line-label').textContent = percent(s.rate) + ' responders';
+        // If only one group has baseline impact, all defined percent curves coincide.
+        const showBand = s.width > 0 && s.responderProjects > 0 && s.otherSupport > 0;
+        const rates = showBand ? rateBounds(s.rate, s.width) : [s.rate, s.rate];
+        element('band-key').hidden = !showBand;
+        element('band-label').textContent = percent(rates[0]) + '–' + percent(rates[1]) + ' range';
+        let threshold = 'All rates break even';
+        if (point.breakEvenRate !== null) {
+          threshold = 'Break-even at ' + percent(point.breakEvenRate) + ' responders';
+          if (workAt(s, s.pressure, point.breakEvenRate).baselineImpact === 0) {
+            threshold = point.changeInImpact > 0 ? 'Gain at every rate with a baseline' : 'Loss at every rate with a baseline';
+          }
+        }
+        element('threshold').textContent = threshold;
+        showTradeoff(point);
+        let band = '';
+        if (showBand) {
+          band = 'Across the selected responder rates, the change here runs from ' +
+            signed(workAt(s, s.pressure, rates[0]).netPercent) + '% to ' + signed(workAt(s, s.pressure, rates[1]).netPercent) + '%.';
+        } else if (s.width > 0) {
+          band = 'Only one group has starting impact, so the percentage is the same at every responder rate with a positive baseline.';
+        }
+        element('interval').textContent = band;
+        const halfway = signed(workAt(s, 0.5).netPercent);
+        const full = signed(workAt(s, 1).netPercent);
+        draw(s, rates, 'At zero pressure the change from existing plans is zero. At half pressure it is ' + halfway +
+          '% and at full pressure it is ' + full + '%. At the selected pressure ' +
+          values.d + ' the change in total contribution is ' + signed(point.netPercent) + '%. ' + threshold + '. ' + band);
+      }
+
+      controls.forEach(control => control.addEventListener('input', render));
+      element('peak').addEventListener('click', event => {
+        element('d').value = event.currentTarget.dataset.pressure;
+        render();
+      });
+      element('reset').addEventListener('click', () => {
+        for (const input of controls) input.value = input.defaultValue;
+        render();
+      });
+      function inspect(event) {
+        if (!plot) return;
+        const position = event.clientX - svg.getBoundingClientRect().left;
+        element('d').value = Math.max(0, Math.min(1, (position - plot.left) / (plot.right - plot.left))).toFixed(2);
+        render();
+      }
+      svg.addEventListener('click', inspect);
+      svg.addEventListener('pointermove', event => {
+        if (event.pointerType === 'mouse' && event.buttons === 1) inspect(event);
+      });
+
+      if (window.self === window.top) {
+        element('copy').hidden = false;
+        element('original').hidden = false;
+        // Copy the authored source instead of the live DOM, which contains the rendered graph.
+        element('copy').addEventListener('click', async () => {
+          const status = element('copy-status');
+          let html;
+          try {
+            const response = await fetch(location.href.split('#')[0]);
+            if (!response.ok) throw new Error('Could not read source');
+            html = await response.text();
+          } catch {
+            status.textContent = 'Open baselines.html in a text editor and copy its contents.';
+            return;
+          }
+          try {
+            await navigator.clipboard.writeText(html);
+            element('copy-panel').hidden = true;
+            status.textContent = 'Copied. Type /widget in your LessWrong draft, choose Custom Widget, and paste in code view.';
+          } catch {
+            element('copy-panel').hidden = false;
+            element('source').value = html;
+            element('source').focus();
+            element('source').select();
+            status.textContent = 'The widget HTML is selected below.';
+          }
+        });
+      } else {
+        document.documentElement.classList.add('embedded');
+      }
+      render();
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(render).observe(svg);
+      else window.addEventListener('resize', render);
+    })();
+  </script>
+</body>
+</html>
