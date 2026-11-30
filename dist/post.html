@@ -153,38 +153,26 @@
           <div class="scale" aria-hidden="true"><span>1×</span><span>10×</span><span>100×</span></div>
         </div>
       </div>
+      <div class="control impact-control">
+        <label for="midpoint">Extra projects at half pressure</label><span class="value" id="midpoint-value"></span>
+        <input id="midpoint" type="range" min="0" max="100" step="1" value="70" aria-describedby="midpoint-help">
+      </div>
     </div>
     <p id="tradeoff"></p>
     <details>
-      <summary>Uncertainty &amp; gains at moderate pressure</summary>
-      <div class="control-grid options">
-        <div class="control">
-          <label for="spread">Responder-rate range</label><span class="value" id="spread-value"></span>
-          <input id="spread" type="range" min="0" max="100" step="1" value="10" aria-describedby="spread-help">
-        </div>
-        <div class="control">
-          <label for="midpoint">Extra projects at half pressure</label><span class="value" id="midpoint-value"></span>
-          <input id="midpoint" type="range" min="0" max="100" step="1" value="70" aria-describedby="midpoint-help">
-        </div>
-      </div>
-    </details>
-    <details>
       <summary>Slider guide &amp; calculation</summary>
       <div class="help">
-        <p>Count projects that would actually be completed within five years after hearing the same evidence and options with zero moral pressure. The ten projects are pooled across a group. For example, adding two means responders go from ten completions to twelve. Keeping eight means two of the other listeners’ ten projects go unfinished.</p>
         <dl class="definitions">
-          <dt>Moral pressure (d)</dt><dd id="d-help">0% leaves the choice to listeners. 100% makes the strongest moral demand for a major life change.</dd>
-          <dt>Responder rate (r)</dt><dd id="r-help">Share of attendees whose group is motivated to do extra work by the full appeal. A lighter appeal can prompt a fraction of those same extra projects.</dd>
-          <dt>Extra projects (E)</dt><dd id="extra-help">How many additional projects would responders finish for every ten their group would already have finished?</dd>
-          <dt>Projects kept (K)</dt><dd id="kept-help">How many of the other listeners’ ten original projects would still get finished? Ten means every project goes ahead.</dd>
-          <dt>Project impact (M)</dt><dd id="impact-help">One responder project is worth this many projects by other listeners, on average, at every pressure level. The logarithmic slider runs from 1× to 100×, with 10× halfway.</dd>
-          <dt>Responder-rate range</dt><dd id="spread-help">Shading varies r by this many percentage points on either side, within 0–100%. Set it to zero for one curve.</dd>
-          <dt>Halfway gain (h)</dt><dd id="midpoint-help">By default, half pressure already prompts 70% of the extra responder projects. Set this to 50% for proportional gains or below 50% if most extras require a stronger appeal.</dd>
+          <dt>Moral pressure (d)</dt><dd id="d-help">How strongly the talk frames a life change as a moral duty, from 0 to 1. The evidence and opportunities presented stay the same.</dd>
+          <dt>Responder rate (r)</dt><dd id="r-help">Share of listeners disposed to pivot after hearing the case for AI safety. Shading varies this rate by a fixed ±10 percentage points, bounded by 0% and 100%. At 25%, the band covers 15–35% responders.</dd>
+          <dt>Responders add (a)</dt><dd id="extra-help">Extra projects at full pressure per ten responders would otherwise finish in five years. Adding two gives a = 2/10 = 0.2.</dd>
+          <dt>Other listeners finish (b)</dt><dd id="kept-help">The slider sets how many of ten planned projects survive full pressure. The formula uses the fraction lost, b. Keeping eight gives b = (10 − 8)/10 = 0.2.</dd>
+          <dt>Impact multiplier (M)</dt><dd id="impact-help">Impact of one responder project relative to one other listener’s project. It stays fixed across pressure levels.</dd>
+          <dt>Half-pressure gain (h)</dt><dd id="midpoint-help">Share of the full responder gain reached at half pressure. At 70%, seven of every ten extra projects happen by then.</dd>
+          <dt>Gain at pressure d, g(d)</dt><dd>Share of extra projects realized at the selected pressure. It rises from 0 to 1 and passes through h at half pressure. At the default h = 0.7, g(d) = d + 0.8d(1 − d).</dd>
         </dl>
-        <p><b>Starting plans.</b> Both groups start with the same expected number of completed projects per attendee. That makes the responder rate equal to their share of baseline projects. This setup describes an audience with existing plans in both groups.</p>
-        <p><b>What pressure changes.</b> Let g(d) be the share of extra responder projects induced by pressure d on a 0–1 scale. With the illustrative 70% halfway setting, <b>g(d) = d + 0.8d(1 − d)</b>. Each further increase in pressure adds fewer projects. Foregone plans grow in proportion to d. With a halfway share below 25%, gains start later. Above 75%, they reach their maximum before full pressure.</p>
-        <p><b>Calculation.</b> For every ten baseline projects in each group, responders finish <b>10 + E × g(d)</b> and other listeners finish <b>10 − (10 − K) × d</b>. Weight the responder count by rM and the other count by (1 − r). The graph shows <b>100 × (impact with pressure − baseline impact) / baseline impact</b>. The peak uses the selected responder rate and the slider’s one-percentage-point increments. Shading repeats the calculation at the low and high responder rates. All starting values are illustrative.</p>
-        <p><span id="balance"></span> <span id="interval"></span></p>
+        <p><b>I(d) = rM[1 + a g(d)] + (1 − r)[1 − bd]</b></p>
+        <p>I(d) is expected five-year impact per listener, with a non-responder’s calm-talk contribution set to one. The graph shows the percentage change from the calm talk, <b>100 × [I(d) − I(0)] / I(0)</b>.</p>
       </div>
     </details>
     <footer>
@@ -276,7 +264,7 @@
         return {
           pressure: element('d').valueAsNumber, rate: element('r').valueAsNumber / 100,
           extraPerTen: element('extra').valueAsNumber, keptPerTen: element('kept').valueAsNumber,
-          multiplier: impactMultiplier(element('impact').valueAsNumber), width: element('spread').valueAsNumber / 100,
+          multiplier: impactMultiplier(element('impact').valueAsNumber), width: 0.10,
           halfwayGain: element('midpoint').valueAsNumber / 100
         };
       }
@@ -389,24 +377,19 @@
         const values = {
           d: percent(s.pressure), r: percent(s.rate),
           extra: '+' + s.extraPerTen, kept: s.keptPerTen + ' of 10', impact: number.format(s.multiplier) + '×',
-          spread: '±' + number.format(s.width * 100) + ' pp', midpoint: percent(s.halfwayGain)
+          midpoint: percent(s.halfwayGain)
         };
         const spoken = {
           ...values,
           extra: s.extraPerTen + ' extra projects for every ten original projects',
           kept: s.keptPerTen + ' of ten original projects completed',
-          impact: s.multiplier + ' times the impact of a project by other listeners',
-          spread: 'plus or minus ' + number.format(s.width * 100) + ' percentage points'
+          impact: s.multiplier + ' times the impact of a project by other listeners'
         };
         for (const input of controls) {
           element(input.id + '-value').textContent = values[input.id];
           input.setAttribute('aria-valuetext', spoken[input.id]);
         }
         element('net').textContent = signed(point.netPercent) + '%';
-        element('balance').textContent = 'Per 100 projects originally expected, responders add ' +
-          amount(point.extraProjects) + ' and other listeners forgo ' + amount(point.lostProjects) +
-          '. In units of one ordinary project’s impact, the baseline is ' + amount(point.baselineImpact) +
-          ' and the change is ' + signed(point.changeInImpact) + '.';
         element('line-label').textContent = percent(s.rate) + ' responders';
         element('band-key').hidden = s.width === 0;
         element('band-label').textContent = percent(rates[0]) + '–' + percent(rates[1]) + ' range';
@@ -417,7 +400,6 @@
         showTradeoff(point);
         const band = s.width === 0 ? '' : 'The shaded range here is ' +
           signed(workAt(s, s.pressure, rates[0]).netPercent) + '% to ' + signed(workAt(s, s.pressure, rates[1]).netPercent) + '%.';
-        element('interval').textContent = band;
         const halfway = signed(workAt(s, 0.5).netPercent);
         const full = signed(workAt(s, 1).netPercent);
         draw(s, rates, 'At zero pressure the change from existing plans is zero. At half pressure it is ' + halfway +
