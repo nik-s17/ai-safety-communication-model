@@ -202,8 +202,8 @@
   </main>
 
   <script id="model-math">
-    // A linearly changing marginal response gives a quadratic cumulative share.
-    // Extreme halfway shares delay the start or bring saturation forward.
+    /* A linearly changing marginal response gives a quadratic cumulative share. */
+    /* Extreme halfway shares delay the start or bring saturation forward. */
     function fractionOfGain(pressure, halfwayGain) {
       if (halfwayGain < 0.25) {
         const progress = Math.max(0, 1 - 2 * (1 - Math.sqrt(halfwayGain)) * (1 - pressure));
@@ -217,14 +217,14 @@
     }
 
     function impactMultiplier(logPosition) {
-      // Use the same three significant digits in the calculation and the readout.
+      /* Use the same three significant digits in the calculation and the readout. */
       return Number((10 ** logPosition).toPrecision(3));
     }
 
     function workAt(settings, pressure, rate = settings.rate) {
       const addedFraction = settings.extraPerTen / 10 * fractionOfGain(pressure, settings.halfwayGain);
       const lostFraction = (10 - settings.keptPerTen) / 10 * pressure;
-      // Normalize to 100 projects that would be completed under zero pressure.
+      /* Normalize to 100 projects that would be completed under zero pressure. */
       const responderPlans = 100 * rate;
       const otherPlans = 100 - responderPlans;
       const extraProjects = responderPlans * addedFraction;
@@ -245,7 +245,7 @@
       return [Math.max(0, rate - width), Math.min(1, rate + width)];
     }
 
-    // The plot and its peak use every pressure selectable in the widget.
+    /* The plot and its peak use every pressure selectable in the widget. */
     const pressureLevels = Array.from({ length: 101 }, (_, i) => i / 100);
     function impactCurve(settings, rate = settings.rate) {
       return pressureLevels.map(d => workAt(settings, d, rate).netPercent);
@@ -447,7 +447,7 @@
       if (window.self === window.top) {
         element('copy').hidden = false;
         element('original').hidden = false;
-        // Copy the authored source instead of the live DOM, which contains the rendered graph.
+        /* Copy the authored source instead of the live DOM, which contains the rendered graph. */
         element('copy').addEventListener('click', async () => {
           const status = element('copy-status');
           let html;
